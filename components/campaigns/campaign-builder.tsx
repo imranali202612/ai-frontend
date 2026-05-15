@@ -1,0 +1,665 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { ArrowRight, CheckCircle2, Loader2, Mail, MessageSquare, Plus, Users } from "lucide-react";
+import { useMutation } from "@tanstack/react-query";
+import { toast } from "sonner";
+
+import { OptionCard } from "@/components/campaigns/option-card";
+import { rememberGeneratingCampaign } from "@/components/campaigns/generating-banner";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import type { BranchSummary } from "@/lib/api/schemas";
+import { formatExpiryWindow } from "@/lib/utils/format";
+
+const audienceOptions = [
+  { id: "all_active", label: "All active guests", detail: "Best for broad promotions." },
+  { id: "vip_loyal", label: "VIP & loyal guests", detail: "Higher-value guests get stronger personalization." },
+  { id: "regulars", label: "Regulars", detail: "Bring back guests who visit often." },
+  { id: "at_risk", label: "At-risk", detail: "Win back guests who have not ordered recently." },
+] as const;
+type Audience = (typeof audienceOptions)[number]["id"];
+
+const toneOptions = [
+  { id: "friendly", label: "Friendly", detail: "Warm and casual." },
+  { id: "premium", label: "Premium", detail: "Polished and brand-forward." },
+  { id: "urgent", label: "Light urgency", detail: "Timely, not pushy." },
+  { id: "family", label: "Family", detail: "Welcoming and easy to read." },
+] as const;
+type Tone = (typeof toneOptions)[number]["id"];
+
+interface DraftState {
+  branchId: number;
+  offerType: string;
+  offerValue: number;
+  offerDescription: string;
+  offerItems: string;
+  offerMinOrder: number;
+  couponCode: string;
+  couponExpiryHours: number;
+  orderLink: string;
+  audience: Audience;
+  tone: Tone;
+  channels: string[];
+  maxCustomers: number;
+  messageHint: string;
+}
+
+/**
+ * Optional prefill payload from the dashboard's "Today's Plan" card. All
+ * fields are optional and individually nullable so the builder can apply
+ * just the ones it received without resetting any others.
+ */
+export interface CampaignPrefill {
+  archetype?: string | null;
+  audience?: Audience | null;
+  offerType?: string | null;
+  offerValue?: number | null;
+  offerDescription?: string | null;
+}
+
+function defaultDraft(branchId: number): DraftState {
+  const couponCode = `MIA${branchId}4H`;
+  return {
+    branchId,
+    offerType: "percentage",
+    offerValue: 15,
+    offerDescription: "15% off your next order",
+    offerItems: "",
+    offerMinOrder: 0,
+    couponCode,
+    couponExpiryHours: 4,
+    orderLink: `https://mia.innowi.com/order/${branchId}?coupon=${couponCode}`,
+    audience: "all_active",
+    tone: "friendly",
+    channels: ["sms", "email"],
+    maxCustomers: 500,
+    messageHint: "",
+  };
+}
+
+function applyPrefill(draft: DraftState, prefill: CampaignPrefill | null | undefined): DraftState {
+  if (!prefill) return draft;
+  const audienceIds = audienceOptions.map((o) => o.id) as readonly string[];
+  const offerTypes = ["percentage", "fixed_amount", "bogo", "free_item", "custom"] as const;
+  return {
+    ...draft,
+    offerType:
+      prefill.offerType && (offerTypes as readonly string[]).includes(prefill.offerType)
+        ? prefill.offerType
+        : draft.offerType,
+    offerValue:
+      typeof prefill.offerValue === "number" && Number.isFinite(prefill.offerValue) && prefill.offerValue >= 0
+        ? prefill.offerValue
+        : draft.offerValue,
+    offerDescription: prefill.offerDescription?.trim() ? prefill.offerDescription.trim() : draft.offerDescription,
+    audience: prefill.audience && audienceIds.includes(prefill.audience)
+      ? (prefill.audience as Audience)
+      : draft.audience,
+  };
+}
+
+interface LaunchResult {
+  name: string;
+  decisionId: string;
+  branchTimezone?: string;
+  couponExpiresAt?: string;
+}
+
+export function CampaignBuilder({
+  branches,
+  defaultBranchId,
+  prefill = null,
+}: {
+  branches: BranchSummary[];
+  defaultBranchId: number;
+  prefill?: CampaignPrefill | null;
+}) {
+  // Same safety as new/page.tsx: never silently fall back to a hard-coded
+  // pilot branch id. The parent page handles the empty-branch case before
+  // we ever render, so by the time we get here `defaultBranchId` is real.
+  const initial = branches.find((b) => b.branch_id === defaultBranchId)?.branch_id || branches[0]?.branch_id || defaultBranchId;
+  const [draft, setDraft] = useState<DraftState>(() => applyPrefill(defaultDraft(initial), prefill));
+  const [result, setResult] = useState<LaunchResult | null>(null);
+
+  // Fetch the effective audience ceiling for this branch so we can show the
+  // operator: "you set 800; your branch ceiling is 2,000 → 800 will ship".
+  // Without this the operator types 5,000, and the segment selector silently
+  // clamps to 2,000 — which was a real complaint from the pilot run.
+  const [audienceCap, setAudienceCap] = useState<{
+    default: number;
+    effective_ceiling: number;
+    branch_override: number | null;
+  } | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    if (!initial) return;
+    fetch(`/api/proxy/branches/${initial}/audience-cap`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (cancelled || !j) return;
+        setAudienceCap({
+          default: Number(j.default ?? 2000),
+          effective_ceiling: Number(j.effective_ceiling ?? 2000),
+          branch_override: j.branch_override ?? null,
+        });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [initial]);
+
+  const launch = useMutation({
+    mutationFn: async (): Promise<LaunchResult> => {
+      const ownerConfigPayload = {
+        offer_type: draft.offerType,
+        offer_value: draft.offerValue,
+        offer_description: draft.offerDescription,
+        offer_items: draft.offerItems,
+        offer_min_order: draft.offerMinOrder,
+        coupon_expiry_hours: draft.couponExpiryHours,
+        coupon_code: draft.couponCode,
+        order_link: draft.orderLink,
+        custom_message_hint: [
+          draft.messageHint,
+          toneCopy(draft.tone),
+          audienceCopy(draft.audience),
+        ]
+          .filter(Boolean)
+          .join(" "),
+        max_customers_per_run: draft.maxCustomers,
+        channels_enabled: draft.channels,
+        // Critical: the operator's audience pick (all_active / vip_loyal /
+        // regulars / at_risk) must flow through to segment_selector. Without
+        // this, the audience pick was only inlined into the AI hint and the
+        // pipeline picked every segment.
+        audience_filter: draft.audience,
+      };
+
+      const saveRes = await fetch("/api/proxy/owner-config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ branch_id: draft.branchId, config: ownerConfigPayload }),
+      });
+      if (!saveRes.ok) throw new Error("Could not save campaign settings");
+
+      const dryRes = await fetch("/api/proxy/dry-run", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ branch_id: draft.branchId }),
+      });
+      if (!dryRes.ok) {
+        const detail = await dryRes.text().catch(() => "");
+        throw new Error(detail || "Dry-run failed");
+      }
+      const data = await dryRes.json();
+      return {
+        name: data.name || "campaign-started",
+        decisionId: data.decision_id || data.name || "",
+        branchTimezone: data.branch_timezone,
+        couponExpiresAt: data.coupon_expires_at,
+      };
+    },
+    onSuccess: (r) => {
+      setResult(r);
+      // Drop a record into sessionStorage so /studio renders the pinned
+      // "Generating…" banner with auto-poll + a one-click Review CTA.
+      if (r.decisionId) {
+        const branch = branches.find((b) => b.branch_id === draft.branchId);
+        rememberGeneratingCampaign({
+          decisionId: r.decisionId,
+          branchId: draft.branchId,
+          branchName: branch?.name || `Branch #${draft.branchId}`,
+          startedAt: Date.now(),
+          offerDescription: draft.offerDescription,
+        });
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      toast.success("Campaign generation started", {
+        description: "MIA is preparing your AI previews. Check back on the campaigns page.",
+      });
+    },
+    onError: (err) => {
+      toast.error("Could not start campaign", {
+        description: err instanceof Error ? err.message : "Unknown error",
+      });
+    },
+  });
+
+  function update<K extends keyof DraftState>(key: K, value: DraftState[K]) {
+    setDraft((prev) => ({ ...prev, [key]: value }));
+  }
+
+  function changeBranch(newBranchId: number) {
+    setDraft((prev) => {
+      const prevDefaults = defaultDraft(prev.branchId);
+      const newDefaults = defaultDraft(newBranchId);
+      const couponCode =
+        prev.couponCode === prevDefaults.couponCode ? newDefaults.couponCode : prev.couponCode;
+      const orderLink =
+        prev.orderLink === prevDefaults.orderLink ? newDefaults.orderLink : prev.orderLink;
+      return { ...prev, branchId: newBranchId, couponCode, orderLink };
+    });
+  }
+
+  function toggleChannel(channel: string) {
+    setDraft((prev) => {
+      const next = prev.channels.includes(channel)
+        ? prev.channels.filter((c) => c !== channel)
+        : [...prev.channels, channel];
+      return { ...prev, channels: next.length ? next : [channel] };
+    });
+  }
+
+  const selectedBranch = branches.find((b) => b.branch_id === draft.branchId);
+
+  if (result) {
+    return (
+      <Card className="border-emerald-500/30 bg-emerald-500/5">
+        <CardContent className="p-6 sm:p-8">
+          <div className="flex items-start gap-4">
+            <div className="grid size-12 place-items-center rounded-lg border border-emerald-500/40 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+              <CheckCircle2 className="size-6" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-medium uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                Generation started
+              </p>
+              <h2 className="mt-2 text-2xl font-semibold tracking-tight">
+                MIA is building your campaign now.
+              </h2>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Personalized SMS and email previews for{" "}
+                <span className="font-medium text-foreground">{selectedBranch?.name}</span> are being generated.
+                This usually takes 30 to 60 seconds.
+              </p>
+              <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:max-w-md">
+                <Field label="Coupon" value={draft.couponCode} mono />
+                <Field label="Expires after" value={formatExpiryWindow(draft.couponExpiryHours)} />
+              </div>
+              <div className="mt-5 flex flex-wrap gap-2">
+                <Button asChild>
+                  <Link href="/studio">
+                    View campaigns <ArrowRight className="ml-1 size-4" />
+                  </Link>
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setResult(null);
+                    setDraft(defaultDraft(draft.branchId));
+                  }}
+                >
+                  <Plus className="mr-1 size-4" />
+                  Create another
+                </Button>
+              </div>
+              <p className="mt-3 font-mono text-[11px] text-muted-foreground">{result.name}</p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+      <div className="space-y-5">
+        <SectionCard step="Step 1" title="Restaurant" subtitle="Pick the location this campaign is for.">
+          <Select value={String(draft.branchId)} onValueChange={(v) => changeBranch(Number(v))}>
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {branches.map((b) => (
+                <SelectItem key={b.branch_id} value={String(b.branch_id)}>
+                  {b.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </SectionCard>
+
+        <SectionCard
+          step="Step 2"
+          title="Offer & limited-time coupon"
+          subtitle="Describe the offer customers will see in SMS / email."
+        >
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label>Offer type</Label>
+              <Select value={draft.offerType} onValueChange={(v) => update("offerType", v)}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="percentage">% off</SelectItem>
+                  <SelectItem value="fixed_amount">$ off</SelectItem>
+                  <SelectItem value="bogo">Buy one get one</SelectItem>
+                  <SelectItem value="free_item">Free item</SelectItem>
+                  <SelectItem value="custom">Custom offer</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="offer-value">Offer value</Label>
+              <Input
+                id="offer-value"
+                type="number"
+                value={draft.offerValue}
+                onChange={(e) => update("offerValue", Number(e.target.value))}
+              />
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="offer-desc">Customer-facing offer text</Label>
+            <Input
+              id="offer-desc"
+              value={draft.offerDescription}
+              onChange={(e) => update("offerDescription", e.target.value)}
+              placeholder="15% off your next order"
+            />
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="offer-items">Items (optional)</Label>
+              <Input
+                id="offer-items"
+                value={draft.offerItems}
+                onChange={(e) => update("offerItems", e.target.value)}
+                placeholder="Falafel wrap, hummus plate"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="offer-min">Minimum order</Label>
+              <Input
+                id="offer-min"
+                type="number"
+                value={draft.offerMinOrder}
+                onChange={(e) => update("offerMinOrder", Number(e.target.value))}
+              />
+            </div>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="coupon">Coupon code</Label>
+              <Input id="coupon" value={draft.couponCode} onChange={(e) => update("couponCode", e.target.value)} />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Voucher validity</Label>
+              <Select
+                value={String(draft.couponExpiryHours)}
+                onValueChange={(v) => update("couponExpiryHours", Number(v))}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="4">4 hours · Urgent same-day</SelectItem>
+                  <SelectItem value="24">24 hours · One full day</SelectItem>
+                  <SelectItem value="72">3 days · Weekend window</SelectItem>
+                  <SelectItem value="168">7 days · One week</SelectItem>
+                  <SelectItem value="336">14 days · Two weeks</SelectItem>
+                  <SelectItem value="720">30 days · One month</SelectItem>
+                </SelectContent>
+              </Select>
+              <p className="text-[10px] text-muted-foreground">
+                Coupon becomes unredeemable after this window from the moment of dispatch.
+              </p>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="link">Order link</Label>
+              <Input id="link" value={draft.orderLink} onChange={(e) => update("orderLink", e.target.value)} />
+            </div>
+          </div>
+        </SectionCard>
+
+        <SectionCard
+          step="Step 3"
+          title="Audience"
+          subtitle="Operator-friendly choices over the same customer intelligence used by the admin console."
+        >
+          <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Audience">
+            {audienceOptions.map((opt) => (
+              <OptionCard
+                key={opt.id}
+                title={opt.label}
+                detail={opt.detail}
+                active={draft.audience === opt.id}
+                onSelect={() => update("audience", opt.id)}
+              />
+            ))}
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="max" className="flex items-center gap-1.5">
+              <Users className="size-3.5" /> Maximum customers for this run
+            </Label>
+            <Input
+              id="max"
+              type="number"
+              min={1}
+              max={audienceCap?.effective_ceiling ?? 2000}
+              value={draft.maxCustomers}
+              onChange={(e) => update("maxCustomers", Number(e.target.value))}
+            />
+            {audienceCap && (() => {
+              const ceiling = audienceCap.effective_ceiling;
+              const willShip = Math.min(Math.max(1, draft.maxCustomers || 0), ceiling);
+              const clamped = (draft.maxCustomers || 0) > ceiling;
+              return (
+                <p
+                  className={`text-xs ${clamped ? "text-amber-700 dark:text-amber-400" : "text-muted-foreground"}`}
+                >
+                  {clamped ? (
+                    <>
+                      You asked for <strong>{draft.maxCustomers.toLocaleString()}</strong> but your branch
+                      ceiling is <strong>{ceiling.toLocaleString()}</strong>. We&apos;ll send to{" "}
+                      <strong>{willShip.toLocaleString()}</strong>.
+                      {audienceCap.branch_override == null && (
+                        <> Ask your admin to lift the ceiling on your branch in the admin portal.</>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      Your branch ceiling is{" "}
+                      <strong>{ceiling.toLocaleString()}</strong>
+                      {audienceCap.branch_override != null && (
+                        <> (custom limit set by admin)</>
+                      )}
+                      . MIA will only target eligible, opted-in guests up to that number.
+                    </>
+                  )}
+                </p>
+              );
+            })()}
+          </div>
+        </SectionCard>
+
+        <SectionCard
+          step="Step 4"
+          title="Tone & channels"
+          subtitle="Choose the voice and which previews MIA should generate."
+        >
+          <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Tone">
+            {toneOptions.map((opt) => (
+              <OptionCard
+                key={opt.id}
+                title={opt.label}
+                detail={opt.detail}
+                active={draft.tone === opt.id}
+                onSelect={() => update("tone", opt.id)}
+              />
+            ))}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {[
+              { id: "sms", label: "SMS", icon: MessageSquare },
+              { id: "email", label: "Email", icon: Mail },
+            ].map((ch) => {
+              const active = draft.channels.includes(ch.id);
+              return (
+                <Button
+                  key={ch.id}
+                  type="button"
+                  variant={active ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => toggleChannel(ch.id)}
+                >
+                  <ch.icon className="mr-1.5 size-3.5" />
+                  {ch.label}
+                </Button>
+              );
+            })}
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="hint">Extra guidance for MIA (optional)</Label>
+            <textarea
+              id="hint"
+              value={draft.messageHint}
+              onChange={(e) => update("messageHint", e.target.value)}
+              rows={3}
+              placeholder="Example: mention fresh ingredients and keep it short."
+              className="flex w-full resize-none rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none transition-[color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50"
+            />
+          </div>
+        </SectionCard>
+
+        {launch.error && (
+          <Alert variant="destructive">
+            <AlertTitle>Generation failed</AlertTitle>
+            <AlertDescription>
+              {launch.error instanceof Error ? launch.error.message : "Unknown error"}
+            </AlertDescription>
+          </Alert>
+        )}
+
+        <Card className="border-primary/30 bg-primary/5">
+          <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-[10px] font-medium uppercase tracking-wider text-primary">Ready to generate</p>
+              <p className="mt-1 text-base font-semibold">
+                {selectedBranch?.name || "Restaurant"} · {audienceOptions.find((a) => a.id === draft.audience)?.label} ·{" "}
+                {toneOptions.find((t) => t.id === draft.tone)?.label}
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {draft.channels.map((c) => c.toUpperCase()).join(" + ")} · Coupon {draft.couponCode} ·{" "}
+                {formatExpiryWindow(draft.couponExpiryHours)}
+              </p>
+            </div>
+            <Button
+              size="lg"
+              disabled={launch.isPending || !draft.offerDescription.trim() || draft.channels.length === 0}
+              onClick={() => launch.mutate()}
+            >
+              {launch.isPending && <Loader2 className="mr-2 size-4 animate-spin" />}
+              {launch.isPending ? "Generating..." : "Generate AI Preview"}
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+
+      <aside className="space-y-3 lg:sticky lg:top-20">
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-sm">Campaign preview</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2 text-sm">
+            <PreviewRow label="Restaurant" value={selectedBranch?.name || `Branch #${draft.branchId}`} />
+            <PreviewRow label="Restaurant time" value={selectedBranch?.timezone || "UTC"} />
+            <PreviewRow label="Offer" value={draft.offerDescription || "—"} />
+            <PreviewRow label="Coupon" value={`${draft.couponCode || "—"} · ${formatExpiryWindow(draft.couponExpiryHours)}`} mono />
+            <PreviewRow label="Audience" value={audienceOptions.find((a) => a.id === draft.audience)?.label || "—"} />
+            <PreviewRow label="Tone" value={toneOptions.find((t) => t.id === draft.tone)?.label || "—"} />
+            <PreviewRow label="Channels" value={draft.channels.map((c) => c.toUpperCase()).join(" + ") || "—"} />
+          </CardContent>
+        </Card>
+        <p className="text-xs text-muted-foreground">
+          MIA generates SMS and email variants around{" "}
+          <span className="font-medium text-foreground">{draft.offerDescription || "your offer"}</span>, attaches the order link,
+          includes coupon{" "}
+          <span className="font-mono text-[11px]">{draft.couponCode || "code"}</span>, and frames it as a{" "}
+          {formatExpiryWindow(draft.couponExpiryHours)} limited-time offer.
+        </p>
+      </aside>
+    </div>
+  );
+}
+
+function SectionCard({
+  step,
+  title,
+  subtitle,
+  children,
+}: {
+  step: string;
+  title: string;
+  subtitle: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <Card>
+      <CardHeader className="pb-3">
+        <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{step}</p>
+        <CardTitle className="text-base font-semibold">{title}</CardTitle>
+        <p className="text-sm text-muted-foreground">{subtitle}</p>
+      </CardHeader>
+      <CardContent className="space-y-4">{children}</CardContent>
+    </Card>
+  );
+}
+
+function PreviewRow({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
+  return (
+    <div className="flex items-start justify-between gap-3 border-b border-border/50 pb-2 last:border-0 last:pb-0">
+      <span className="text-xs uppercase tracking-wider text-muted-foreground">{label}</span>
+      <span className={`max-w-[60%] text-right text-sm font-medium ${mono ? "font-mono text-[12px]" : ""}`}>{value}</span>
+    </div>
+  );
+}
+
+function Field({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
+  return (
+    <div className="rounded-md border border-border bg-background/60 p-3">
+      <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{label}</p>
+      <p className={`mt-1 text-sm font-semibold ${mono ? "font-mono" : ""}`}>{value}</p>
+    </div>
+  );
+}
+
+function toneCopy(tone: Tone): string {
+  switch (tone) {
+    case "premium":
+      return "Keep the tone polished, high-quality, and brand-forward.";
+    case "urgent":
+      return "Create light urgency without sounding pushy.";
+    case "family":
+      return "Keep the tone family-friendly and easy to understand.";
+    default:
+      return "Keep the tone warm, simple, and neighborly.";
+  }
+}
+
+function audienceCopy(a: Audience): string {
+  switch (a) {
+    case "vip_loyal":
+      return "Prioritize VIP and loyal customers with stronger personalization.";
+    case "regulars":
+      return "Focus on regular customers who may respond to a timely offer.";
+    case "at_risk":
+      return "Win back customers who have not ordered recently.";
+    default:
+      return "Target active customers who are likely to order again.";
+  }
+}

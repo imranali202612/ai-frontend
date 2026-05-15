@@ -1,0 +1,284 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import {
+  AlertTriangle,
+  ChevronDown,
+  HelpCircle,
+  Loader2,
+  ShieldAlert,
+  ShieldCheck,
+  Sparkles,
+  Users,
+} from "lucide-react";
+
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
+
+interface WhyCheck {
+  key: string;
+  name: string;
+  status: "ok" | "warning" | "blocker";
+  message: string;
+  details?: Record<string, unknown>;
+}
+
+interface WhyResponse {
+  branch_id: string;
+  summary: { blockers: number; warnings: number; ok: number; overall: "blocked" | "ready_to_simulate" | "ready_to_send" };
+  checks: WhyCheck[];
+  generated_at: string;
+}
+
+interface AudienceHealth {
+  branch_id: string;
+  total_customers: number;
+  fresh: number;
+  in_cooldown: number;
+  opted_out: number;
+  inactive: number;
+  estimated_reach_today: number;
+  windows: { cooldown_days: number; fresh_threshold_days: number; inactive_threshold_days: number };
+}
+
+interface SendConfig {
+  branch_id: string;
+  send_enabled: boolean;
+  updated_by?: string | null;
+  updated_at?: string | null;
+  updated_reason?: string | null;
+}
+
+/**
+ * Operator-facing branch health summary.
+ *
+ * Surfaces three signals at-a-glance:
+ *   - Send toggle state (simulation vs live dispatch)
+ *   - "Why no campaigns?" diagnostic summary (with expandable detail)
+ *   - Audience health (fresh / cooldown / opted-out / inactive)
+ *
+ * Each section is independently best-effort and degrades gracefully so
+ * a single downstream outage doesn't blank the operator's homepage.
+ */
+export function BranchStatusCard({ branchId }: { branchId: string | number }) {
+  const [why, setWhy] = useState<WhyResponse | null>(null);
+  const [health, setHealth] = useState<AudienceHealth | null>(null);
+  const [config, setConfig] = useState<SendConfig | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [whyOpen, setWhyOpen] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    const bid = encodeURIComponent(String(branchId));
+    Promise.allSettled([
+      fetch(`/api/proxy/branches/${bid}/why-no-campaigns`).then((r) => (r.ok ? r.json() : null)),
+      fetch(`/api/proxy/branches/${bid}/audience-health`).then((r) => (r.ok ? r.json() : null)),
+      fetch(`/api/proxy/branches/${bid}/send-config`).then((r) => (r.ok ? r.json() : null)),
+    ]).then((results) => {
+      if (cancelled) return;
+      const [w, h, c] = results;
+      if (w.status === "fulfilled") setWhy(w.value);
+      if (h.status === "fulfilled") setHealth(h.value);
+      if (c.status === "fulfilled") setConfig(c.value);
+      setLoading(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [branchId]);
+
+  if (loading) {
+    return (
+      <Card className="anim-fade-up">
+        <CardContent className="flex items-center gap-2 p-5 text-sm text-muted-foreground">
+          <Loader2 className="size-4 animate-spin" /> Loading branch status…
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const summaryBadge = why ? (
+    why.summary.overall === "blocked" ? (
+      <Badge variant="outline" className="border-rose-500/40 text-rose-700 dark:text-rose-300">
+        {why.summary.blockers} blocker{why.summary.blockers === 1 ? "" : "s"}
+      </Badge>
+    ) : why.summary.overall === "ready_to_simulate" ? (
+      <Badge variant="outline" className="border-amber-500/40 text-amber-700 dark:text-amber-300">
+        {why.summary.warnings} warning{why.summary.warnings === 1 ? "" : "s"}
+      </Badge>
+    ) : (
+      <Badge variant="outline" className="border-emerald-500/40 text-emerald-700 dark:text-emerald-300">
+        All systems go
+      </Badge>
+    )
+  ) : null;
+
+  return (
+    <Card className="anim-fade-up">
+      <CardHeader className="flex flex-col gap-1 pb-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-2.5">
+          <span className="grid size-9 place-items-center rounded-md bg-primary/10 text-primary">
+            <Sparkles className="size-4" />
+          </span>
+          <div>
+            <CardTitle className="text-base font-semibold">Branch readiness</CardTitle>
+            <p className="text-[11px] text-muted-foreground">Send mode, diagnostic, and audience pool</p>
+          </div>
+        </div>
+        {summaryBadge}
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {/* Send mode */}
+        <div className="flex items-start gap-3 rounded-md border border-border/70 bg-background p-3">
+          {config?.send_enabled ? (
+            <span className="grid size-9 shrink-0 place-items-center rounded-md bg-rose-500/15 text-rose-600 dark:text-rose-400">
+              <ShieldAlert className="size-4" />
+            </span>
+          ) : (
+            <span className="grid size-9 shrink-0 place-items-center rounded-md bg-fuchsia-500/15 text-fuchsia-600 dark:text-fuchsia-400">
+              <ShieldCheck className="size-4" />
+            </span>
+          )}
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold">
+              {config?.send_enabled ? "Live dispatch enabled" : "Simulation mode"}
+            </p>
+            <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+              {config?.send_enabled
+                ? "Approved decisions can be sent to real customers via the password-gated dispatch button on the campaign page."
+                : "MIA runs every campaign in simulation. Real SMS and email are blocked at the executor level. Enable from Settings when you're ready to go live."}
+            </p>
+            {config?.updated_by && (
+              <p className="mt-1 font-mono text-[10px] text-muted-foreground">
+                last set by {config.updated_by} · {config.updated_at}
+                {config.updated_reason && <> · {config.updated_reason}</>}
+              </p>
+            )}
+          </div>
+        </div>
+
+        {/* Audience health */}
+        {health && (
+          <div>
+            <div className="mb-2 flex items-center gap-1.5">
+              <Users className="size-3.5 text-muted-foreground" />
+              <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                Audience pool ({health.total_customers.toLocaleString()} customers)
+              </p>
+            </div>
+            <AudienceBars health={health} />
+            <p className="mt-2 text-[11px] text-muted-foreground">
+              <strong className="font-semibold text-foreground">{health.estimated_reach_today.toLocaleString()}</strong>
+              {" "}eligible to target right now · cooldown {health.windows.cooldown_days}d · fresh {health.windows.fresh_threshold_days}d · inactive {health.windows.inactive_threshold_days}d
+            </p>
+          </div>
+        )}
+
+        {/* Why no campaigns? — diagnostic, collapsed by default */}
+        {why && (
+          <>
+            <Separator />
+            <div>
+              <button
+                onClick={() => setWhyOpen((v) => !v)}
+                className="flex w-full items-center justify-between gap-2 text-left"
+              >
+                <div className="flex items-center gap-2">
+                  {why.summary.overall === "blocked" ? (
+                    <AlertTriangle className="size-4 text-rose-500" />
+                  ) : why.summary.overall === "ready_to_simulate" ? (
+                    <HelpCircle className="size-4 text-amber-500" />
+                  ) : (
+                    <ShieldCheck className="size-4 text-emerald-500" />
+                  )}
+                  <span className="text-sm font-semibold">
+                    Why are there {why.summary.ok > 0 && why.summary.overall !== "blocked" ? "" : "no "}campaigns running?
+                  </span>
+                </div>
+                <ChevronDown className={`size-4 text-muted-foreground transition-transform ${whyOpen ? "rotate-180" : ""}`} />
+              </button>
+              {whyOpen && (
+                <div className="mt-3 space-y-1.5">
+                  {why.checks.map((c) => (
+                    <CheckRow key={c.key} check={c} />
+                  ))}
+                </div>
+              )}
+            </div>
+          </>
+        )}
+
+        <p className="text-[10px] text-muted-foreground">
+          <Link href="/studio/settings" className="underline decoration-dotted hover:text-foreground">
+            Open settings
+          </Link>{" "}
+          to change send mode, voucher validity, or fatigue cap.
+        </p>
+      </CardContent>
+    </Card>
+  );
+}
+
+function AudienceBars({ health }: { health: AudienceHealth }) {
+  const total = Math.max(1, health.total_customers);
+  const items: { label: string; value: number; cls: string }[] = [
+    { label: "Fresh", value: health.fresh, cls: "bg-emerald-500" },
+    { label: "Cooldown", value: health.in_cooldown, cls: "bg-amber-500" },
+    { label: "Opted out", value: health.opted_out, cls: "bg-rose-500" },
+    { label: "Inactive", value: health.inactive, cls: "bg-slate-400" },
+  ];
+  return (
+    <>
+      <div className="flex h-2.5 overflow-hidden rounded-sm border border-border/70 bg-background">
+        {items.map((i) => (
+          <div
+            key={i.label}
+            className={i.cls}
+            style={{ width: `${Math.max(0, (i.value / total) * 100)}%` }}
+            title={`${i.label}: ${i.value}`}
+          />
+        ))}
+      </div>
+      <div className="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+        {items.map((i) => (
+          <div key={i.label} className="flex items-center gap-1.5 text-[11px]">
+            <span className={`block size-2 rounded-sm ${i.cls}`} />
+            <span className="text-muted-foreground">{i.label}</span>
+            <span className="ml-auto font-semibold tabular-nums">{i.value.toLocaleString()}</span>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function CheckRow({ check }: { check: WhyCheck }) {
+  const Icon =
+    check.status === "ok" ? ShieldCheck : check.status === "warning" ? HelpCircle : AlertTriangle;
+  const colorCls =
+    check.status === "ok"
+      ? "border-emerald-500/30 bg-emerald-500/5"
+      : check.status === "warning"
+        ? "border-amber-500/30 bg-amber-500/5"
+        : "border-rose-500/30 bg-rose-500/5";
+  const iconCls =
+    check.status === "ok"
+      ? "text-emerald-600 dark:text-emerald-400"
+      : check.status === "warning"
+        ? "text-amber-600 dark:text-amber-400"
+        : "text-rose-600 dark:text-rose-400";
+  return (
+    <div className={`rounded-md border px-3 py-2 ${colorCls}`}>
+      <div className="flex items-start gap-2">
+        <Icon className={`mt-0.5 size-3.5 shrink-0 ${iconCls}`} />
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold">{check.name}</p>
+          <p className="mt-0.5 text-xs text-muted-foreground">{check.message}</p>
+        </div>
+      </div>
+    </div>
+  );
+}

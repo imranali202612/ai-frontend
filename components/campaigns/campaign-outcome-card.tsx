@@ -1,0 +1,416 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import {
+  Activity,
+  CheckCircle2,
+  Clock,
+  DollarSign,
+  Eye,
+  Loader2,
+  Mail,
+  MessageSquare,
+  MousePointerClick,
+  ShieldAlert,
+  ShieldCheck,
+  ShieldX,
+  Sparkles,
+  TrendingUp,
+  Users,
+} from "lucide-react";
+
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
+import { TriggerBadge } from "@/components/campaigns/trigger-badge";
+import { formatNumber, formatRestaurantDateTime } from "@/lib/utils/format";
+import type { Decision } from "@/lib/api/schemas";
+import type { BusinessCampaign } from "@/lib/business/types";
+
+interface FunnelStages {
+  audience_analysed: number;
+  policy_blocked: number;
+  policy_block_reasons: Record<string, number>;
+  approved: number;
+  planned_sms: number;
+  planned_email: number;
+  sms: { sent: number; delivered: number; failed: number };
+  email: { sent: number; delivered: number; opened: number; clicked: number; bounced: number };
+  coupon_redeemed: number;
+  orders_in_window: number;
+  revenue_attributed: number;
+}
+
+interface FunnelKpis {
+  response_rate: number | null;
+  estimated_cost_usd: number;
+  time_to_first_order_min: number | null;
+  first_order_at: string | null;
+}
+
+interface FunnelEmptyState {
+  reason: string | null;
+  message: string | null;
+}
+
+interface FunnelResponse {
+  decision_id: string;
+  branch_id: string;
+  dispatch_mode: string;
+  dispatched_at: string | null;
+  coupon_code: string | null;
+  validity_hours: number;
+  validity_window: { start: string; end: string; state: "pending" | "open" | "closed" | "unknown" };
+  stages: FunnelStages;
+  kpis: FunnelKpis;
+  empty_state: FunnelEmptyState;
+  generated_at: string;
+}
+
+/**
+ * Full per-decision conversion funnel.
+ *
+ * Replaces the previous Wave-1 placeholder ("MIA waits 24 hours...") with
+ * real data from the backend `/api/decisions/{id}/funnel` endpoint. The
+ * funnel pulls live counts from:
+ *   - decision row (audience, policy block reasons)
+ *   - `sms_sends` + `email_sends` (delivery, opens, clicks)
+ *   - `order` + `coupon` (orders attributed via coupon code in window)
+ *
+ * Empty-state safe: when no live send has happened, every stage reads 0
+ * and a friendly explanation appears below.
+ */
+export function CampaignOutcomeCard({
+  decision,
+  campaign,
+}: {
+  decision: Decision;
+  campaign: BusinessCampaign;
+}) {
+  const [funnel, setFunnel] = useState<FunnelResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    fetch(`/api/proxy/decisions/${encodeURIComponent(decision.decision_id)}/funnel`)
+      .then(async (r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return (await r.json()) as FunnelResponse;
+      })
+      .then((data) => {
+        if (!cancelled) {
+          setFunnel(data);
+          setError(null);
+        }
+      })
+      .catch((e) => {
+        if (!cancelled) setError(String(e));
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [decision.decision_id]);
+
+  // Fall back to decision-envelope data while loading so the card never
+  // shows blank state on first paint.
+  const targeted = funnel?.stages.audience_analysed ?? decision.customers_targeted ?? campaign.audienceSize ?? 0;
+  const approved = funnel?.stages.approved ?? decision.customers_approved ?? 0;
+  const blocked = funnel?.stages.policy_blocked ?? decision.customers_blocked ?? 0;
+  const blockReasons = Object.entries(
+    funnel?.stages.policy_block_reasons ?? decision.policy?.block_reasons ?? {},
+  );
+  const smsSent = funnel?.stages.sms.sent ?? decision.channel?.sms_count ?? 0;
+  const emailSent = funnel?.stages.email.sent ?? decision.channel?.email_count ?? 0;
+  const emailDelivered = funnel?.stages.email.delivered ?? 0;
+  const emailOpened = funnel?.stages.email.opened ?? 0;
+  const emailClicked = funnel?.stages.email.clicked ?? 0;
+  const smsDelivered = funnel?.stages.sms.delivered ?? 0;
+  const couponRedeemed = funnel?.stages.coupon_redeemed ?? 0;
+  const orders = funnel?.stages.orders_in_window ?? 0;
+  const revenue = funnel?.stages.revenue_attributed ?? 0;
+  const responseRate = funnel?.kpis.response_rate ?? null;
+  const firstOrderMin = funnel?.kpis.time_to_first_order_min ?? null;
+  const windowState = funnel?.validity_window?.state ?? "unknown";
+  const couponCode = funnel?.coupon_code ?? null;
+
+  const hasLiveSend = funnel?.dispatch_mode === "live_send";
+
+  return (
+    <Card>
+      <CardHeader className="flex flex-col gap-2 pb-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-2.5">
+          <div className="grid size-9 place-items-center rounded-md bg-primary/10 text-primary">
+            <Activity className="size-4" />
+          </div>
+          <div>
+            <CardTitle className="text-base font-semibold">Outcome</CardTitle>
+            <p className="text-[11px] text-muted-foreground">
+              {hasLiveSend
+                ? "Real campaign, real customers — funnel populated from delivery + order data"
+                : "Simulation — no real customers contacted, funnel shows what would have happened"}
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          {loading && <Loader2 className="size-3.5 animate-spin text-muted-foreground" />}
+          <p className="text-xs text-muted-foreground">
+            Decision logged {formatRestaurantDateTime(decision.created_at, campaign.branchTimezone)}
+          </p>
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {/* Trigger type — the "moment MIA spotted" — surfaced prominently
+            so operators understand WHY this campaign exists */}
+        <TriggerBadge
+          triggerType={(decision.trigger as { type?: string } | undefined)?.type || (decision as unknown as { trigger_type?: string }).trigger_type}
+          variant="card"
+        />
+
+        {/* Top tier — audience + policy outcome (always available) */}
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Stat
+            icon={<Users className="size-4" />}
+            label="Audience analysed"
+            value={formatNumber(targeted)}
+            sub={targeted === 0 ? "No eligible customers at decision time" : undefined}
+          />
+          <Stat
+            icon={<ShieldCheck className="size-4 text-emerald-600 dark:text-emerald-400" />}
+            label="Approved by safety guard"
+            value={formatNumber(approved)}
+            sub={
+              targeted > 0
+                ? `${Math.round((approved / Math.max(targeted, 1)) * 100)}% of audience`
+                : undefined
+            }
+          />
+          <Stat
+            icon={<ShieldAlert className="size-4 text-amber-600 dark:text-amber-400" />}
+            label="Filtered by policy"
+            value={formatNumber(blocked)}
+            sub={
+              blocked === 0
+                ? "Nothing blocked"
+                : `${Math.round((blocked / Math.max(targeted, 1)) * 100)}% filtered`
+            }
+          />
+        </div>
+
+        {blockReasons.length > 0 && (
+          <div className="rounded-md border border-amber-300/30 bg-amber-50/30 p-3 dark:bg-amber-950/10">
+            <p className="mb-2 flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-wider text-amber-700 dark:text-amber-300">
+              <ShieldX className="size-3.5" />
+              Why customers were filtered
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {blockReasons
+                .sort((a, b) => Number(b[1]) - Number(a[1]))
+                .map(([reason, count]) => (
+                  <Badge key={reason} variant="outline" className="gap-1 text-xs">
+                    <span className="capitalize">
+                      {formatBlockReason(reason)}
+                    </span>
+                    <span className="text-muted-foreground">{formatNumber(Number(count))}</span>
+                  </Badge>
+                ))}
+            </div>
+          </div>
+        )}
+
+        {/* Funnel — sends → delivery → opens → clicks */}
+        <Separator />
+        <div>
+          <p className="mb-2 flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+            <TrendingUp className="size-3.5" />
+            Delivery & engagement funnel
+          </p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <FunnelTrack
+              channel="SMS"
+              icon={<MessageSquare className="size-4" />}
+              stages={[
+                { label: "Sent", value: smsSent },
+                { label: "Delivered", value: smsDelivered },
+              ]}
+              planned={funnel?.stages.planned_sms ?? 0}
+            />
+            <FunnelTrack
+              channel="Email"
+              icon={<Mail className="size-4" />}
+              stages={[
+                { label: "Sent", value: emailSent },
+                { label: "Delivered", value: emailDelivered },
+                { label: "Opened", value: emailOpened, icon: <Eye className="size-3" /> },
+                { label: "Clicked", value: emailClicked, icon: <MousePointerClick className="size-3" /> },
+              ]}
+              planned={funnel?.stages.planned_email ?? 0}
+            />
+          </div>
+        </div>
+
+        {/* Attribution — orders + revenue in validity window */}
+        <Separator />
+        <div>
+          <p className="mb-2 flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+            <Sparkles className="size-3.5" />
+            Attribution {couponCode ? (
+              <Badge variant="outline" className="ml-1 text-[10px]">code <span className="font-mono">{couponCode}</span></Badge>
+            ) : null}
+          </p>
+          <div className="grid gap-3 sm:grid-cols-4">
+            <Stat
+              icon={<CheckCircle2 className="size-4 text-emerald-600 dark:text-emerald-400" />}
+              label="Orders attributed"
+              value={formatNumber(orders)}
+              sub={responseRate !== null ? `${(responseRate * 100).toFixed(1)}% response rate` : undefined}
+            />
+            <Stat
+              icon={<DollarSign className="size-4 text-emerald-600 dark:text-emerald-400" />}
+              label="Revenue attributed"
+              value={`$${revenue.toFixed(2)}`}
+              sub={orders > 0 ? `${(revenue / orders).toFixed(2)} avg ticket` : undefined}
+            />
+            <Stat
+              icon={<Clock className="size-4" />}
+              label="Time to first order"
+              value={firstOrderMin !== null ? formatDuration(firstOrderMin) : "—"}
+              sub={firstOrderMin !== null ? "after dispatch" : "no orders yet"}
+            />
+            <Stat
+              icon={<Clock className="size-4" />}
+              label="Validity window"
+              value={windowState === "open" ? "Open" : windowState === "closed" ? "Closed" : windowState === "pending" ? "Pending" : "—"}
+              sub={funnel ? `${funnel.validity_hours}h window` : undefined}
+            />
+          </div>
+        </div>
+
+        {/* Empty-state messaging */}
+        {funnel?.empty_state?.message && (
+          <div className="rounded-md border border-border/70 bg-muted/30 p-3">
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              {funnel.empty_state.message}
+            </p>
+          </div>
+        )}
+
+        {error && !funnel && (
+          <div className="rounded-md border border-rose-300/30 bg-rose-50/30 p-3 dark:bg-rose-950/10">
+            <p className="text-xs text-rose-700 dark:text-rose-300">
+              Couldn&apos;t load the latest funnel data: {error}. Showing decision envelope values only.
+            </p>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function FunnelTrack({
+  channel,
+  icon,
+  stages,
+  planned,
+}: {
+  channel: string;
+  icon: React.ReactNode;
+  stages: { label: string; value: number; icon?: React.ReactNode }[];
+  planned: number;
+}) {
+  const top = stages[0]?.value || 0;
+  return (
+    <div className="rounded-md border border-border/70 bg-background p-3">
+      <div className="mb-2 flex items-center justify-between">
+        <div className="flex items-center gap-2 text-sm font-semibold">
+          <span className="grid size-7 place-items-center rounded-md bg-primary/10 text-primary">
+            {icon}
+          </span>
+          {channel}
+        </div>
+        {planned > 0 && (
+          <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+            planned {planned}
+          </span>
+        )}
+      </div>
+      <div className="space-y-1.5">
+        {stages.map((s) => {
+          const pct = top > 0 ? Math.round((s.value / top) * 100) : 0;
+          return (
+            <div key={s.label} className="flex items-center gap-2">
+              <span className="flex w-24 items-center gap-1 text-[11px] text-muted-foreground">
+                {s.icon} {s.label}
+              </span>
+              <div className="relative h-4 flex-1 overflow-hidden rounded-sm bg-muted">
+                <div
+                  className="h-full bg-primary/40"
+                  style={{ width: `${Math.min(100, pct)}%` }}
+                />
+              </div>
+              <span className="w-10 text-right text-xs font-semibold tabular-nums">
+                {formatNumber(s.value)}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function Stat({
+  icon,
+  label,
+  value,
+  sub,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: string;
+  sub?: string;
+}) {
+  return (
+    <div className="rounded-md border border-border/70 bg-background p-3">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+          {label}
+        </span>
+        <span className="text-muted-foreground">{icon}</span>
+      </div>
+      <p className="mt-1 text-xl font-semibold tabular-nums sm:text-2xl">{value}</p>
+      {sub && <p className="mt-0.5 text-[11px] text-muted-foreground">{sub}</p>}
+    </div>
+  );
+}
+
+function formatBlockReason(raw: string): string {
+  const friendly: Record<string, string> = {
+    sms_frequency_cap: "7-day SMS cap",
+    email_frequency_cap: "7-day email cap",
+    opt_out: "Opted out",
+    sms_opt_out: "SMS opt-out",
+    email_opt_out: "Email opt-out",
+    quiet_hours: "Quiet hours",
+    kill_switch: "Kill switch active",
+    missing_contact: "No contact info",
+    consent: "Consent missing",
+  };
+  if (friendly[raw]) return friendly[raw];
+  // Best-effort: convert snake_case / colon-separated to Title Case
+  return raw
+    .split(/[:_]/)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(" ");
+}
+
+function formatDuration(min: number): string {
+  if (min < 60) return `${min} min`;
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  return m === 0 ? `${h}h` : `${h}h ${m}m`;
+}
