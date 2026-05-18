@@ -9,7 +9,6 @@ import {
   Loader2,
   ShieldCheck,
   Store,
-  Trash2,
   UserPlus,
   Users,
 } from "lucide-react";
@@ -48,6 +47,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import {
   Table,
   TableBody,
@@ -56,6 +56,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import {
   formatNumber,
   formatRestaurantDateTime,
@@ -184,6 +189,7 @@ export function RestaurantsClient({
               <TableHeader>
                 <TableRow>
                   <TableHead className="min-w-[260px]">Restaurant</TableHead>
+                  <TableHead className="w-[110px]">Pilot</TableHead>
                   <TableHead>Timezone</TableHead>
                   <TableHead className="text-right">Customers</TableHead>
                   <TableHead className="text-right">Orders 7d</TableHead>
@@ -206,7 +212,7 @@ export function RestaurantsClient({
                 })}
                 {branches.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={7} className="py-10 text-center text-sm text-muted-foreground">
+                    <TableCell colSpan={8} className="py-10 text-center text-sm text-muted-foreground">
                       No restaurants yet. Click <span className="font-medium">Add restaurant</span> to enable MIA for one.
                     </TableCell>
                   </TableRow>
@@ -250,6 +256,13 @@ function BranchRow({
           </div>
         </div>
       </TableCell>
+      <TableCell>
+        <PilotToggle
+          branchId={branch.branch_id}
+          branchName={branch.name}
+          isDynamic={isDynamic}
+        />
+      </TableCell>
       <TableCell className="text-sm text-muted-foreground">{branch.timezone}</TableCell>
       <TableCell className="text-right tabular-nums">{formatNumber(branch.customer_count)}</TableCell>
       <TableCell className="text-right tabular-nums">{formatNumber(branch.orders_7d)}</TableCell>
@@ -285,7 +298,6 @@ function BranchRow({
       <TableCell className="text-right">
         <div className="flex items-center justify-end gap-1.5">
           <OnboardOperatorDialog branch={branch} />
-          {isDynamic && <RemoveBranchButton branchId={branch.branch_id} branchName={branch.name} />}
           <Button asChild size="sm" variant="ghost">
             <Link href={`/admin/branches/${branch.branch_id}`}>
               Open <ArrowRight className="ml-1 size-3.5" />
@@ -297,36 +309,93 @@ function BranchRow({
   );
 }
 
-function RemoveBranchButton({ branchId, branchName }: { branchId: number; branchName: string }) {
+/**
+ * Inline "pilot enabled" switch for an existing branch row.
+ *
+ * - Baseline branches (the four hard-coded demo restaurants) render the
+ *   switch as a *disabled* ON with a tooltip — they cannot be turned off
+ *   from the API; the backend rejects DELETE for baseline ids.
+ * - Admin-added (dynamic) branches render an interactive switch. Flipping
+ *   it OFF calls `DELETE /api/admin/branches/{id}`, which sets
+ *   `pilot_enabled = false` in `mia-branch-config-{env}`. The row will then
+ *   disappear from the table on the next refetch (we surface this in the
+ *   confirmation prompt so the admin isn't surprised by the row vanishing).
+ *
+ * Toggling ON for an existing row is a no-op (the row is only here because
+ * pilot_enabled is already true). Re-enabling a previously-removed branch
+ * is done from the "Add restaurant" dialog above — same backend POST path,
+ * which is idempotent and re-uses the existing display_name + added_by.
+ */
+function PilotToggle({
+  branchId,
+  branchName,
+  isDynamic,
+}: {
+  branchId: number;
+  branchName: string;
+  isDynamic: boolean;
+}) {
   const qc = useQueryClient();
   const remove = useMutation({
     mutationFn: () => removePilotBranch(branchId),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["admin-branches"] });
       qc.invalidateQueries({ queryKey: ["admin-overview"] });
-      toast.success("Restaurant removed", {
-        description: `${branchName} (#${branchId}) is no longer in MIA's pilot scope.`,
+      toast.success("Pilot disabled", {
+        description: `${branchName} (#${branchId}) is no longer in MIA's pilot scope. Operator users keep working; no new campaigns generated.`,
       });
     },
     onError: (err) =>
-      toast.error("Remove failed", {
+      toast.error("Could not disable pilot", {
         description: err instanceof Error ? err.message : String(err),
       }),
   });
+
+  if (!isDynamic) {
+    return (
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span className="inline-flex items-center gap-2">
+            <Switch checked disabled aria-label="Baseline pilot branch" />
+            <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
+              Active
+            </span>
+          </span>
+        </TooltipTrigger>
+        <TooltipContent side="top">
+          Baseline pilot — always active. To remove this branch, edit
+          <span className="ml-1 font-mono">_BASELINE_PILOT_BRANCH_IDS</span> in
+          the API source.
+        </TooltipContent>
+      </Tooltip>
+    );
+  }
+
   return (
-    <Button
-      size="sm"
-      variant="ghost"
-      onClick={() => {
-        if (confirm(`Remove ${branchName} (#${branchId}) from MIA's pilot? Operator users for this branch will keep working but no new campaigns will be generated.`)) {
-          remove.mutate();
-        }
-      }}
-      disabled={remove.isPending}
-      className="text-destructive hover:text-destructive"
-    >
-      {remove.isPending ? <Loader2 className="size-3.5 animate-spin" /> : <Trash2 className="size-3.5" />}
-    </Button>
+    <span className="inline-flex items-center gap-2">
+      <Switch
+        checked={!remove.isPending}
+        disabled={remove.isPending}
+        aria-label={`Pilot active for ${branchName}`}
+        onCheckedChange={(next) => {
+          if (next) return;
+          if (
+            confirm(
+              `Disable MIA pilot for ${branchName} (#${branchId})?\n\n` +
+                `The branch will disappear from the operator UI and no new ` +
+                `campaigns will be generated. You can re-enable it any time ` +
+                `from "Add restaurant" using the same branch id.`,
+            )
+          ) {
+            remove.mutate();
+          }
+        }}
+      />
+      <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
+        {remove.isPending ? "Disabling…" : "Active"}
+      </span>
+      {remove.isPending && <Loader2 className="size-3.5 animate-spin text-muted-foreground" />}
+    </span>
   );
 }
 
