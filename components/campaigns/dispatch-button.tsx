@@ -37,6 +37,13 @@ interface DispatchResult {
   failed_count?: number;
   receipts?: Array<{ customer_id: string; channel: string; to: string; message_id?: string }>;
   estimated_cost_usd?: number;
+  // Surfaces the policy_guard outcome when 0 dispatches happen because
+  // every customer was blocked upstream (frequency cap, opt-out, etc.).
+  // Without this the operator just saw 0/0/0 with no failures and no
+  // explanation — looked like the system silently lost the dispatch.
+  policy_blocked_count?: number;
+  policy_blocked_reasons?: Record<string, number>;
+  policy_blocked_summary?: string;
 }
 
 /**
@@ -222,17 +229,58 @@ export function DispatchButton({ decisionId, branchId, audienceSize }: DispatchB
           <>
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
-                <CheckCircle2 className="size-4 text-emerald-500" /> Dispatch complete
+                <CheckCircle2 className="size-4 text-emerald-500" />{" "}
+                {(success.sms_count ?? 0) + (success.email_count ?? 0) > 0
+                  ? "Dispatch complete"
+                  : "Dispatch reviewed"}
               </DialogTitle>
               <DialogDescription>
-                Messages have been queued with the providers.
+                {(success.sms_count ?? 0) + (success.email_count ?? 0) > 0
+                  ? "Messages have been queued with the providers."
+                  : (success.policy_blocked_count ?? 0) > 0
+                  ? "No messages were sent — every customer in the audience was blocked by MIA's safety policy. Details below."
+                  : "No messages were queued. See details below."}
               </DialogDescription>
             </DialogHeader>
+            {/* Honest, business-readable block when policy blocked everything.
+                Without this card the operator saw 0/0/0 and "Dispatch complete"
+                with no explanation — looked like a silent failure. */}
+            {(success.policy_blocked_count ?? 0) > 0 &&
+              (success.sms_count ?? 0) === 0 &&
+              (success.email_count ?? 0) === 0 && (
+                <div className="rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-xs leading-relaxed text-amber-800 dark:text-amber-200">
+                  <p className="font-semibold">
+                    {success.policy_blocked_summary ||
+                      `${success.policy_blocked_count} customers blocked by MIA safety policy`}
+                  </p>
+                  {success.policy_blocked_reasons && (
+                    <ul className="mt-1.5 space-y-0.5 text-[11px]">
+                      {Object.entries(success.policy_blocked_reasons).map(([reason, count]) => (
+                        <li key={reason} className="font-mono">
+                          {count}× <span className="font-sans">{reason.replace(/_/g, " ")}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <p className="mt-1.5 text-[11px] opacity-80">
+                    Customers blocked by the weekly frequency cap will be reachable
+                    again next week — or set <span className="font-mono">MIA_TEST_MODE=true</span>{" "}
+                    on the policy-guard Lambda for development testing.
+                  </p>
+                </div>
+              )}
             <div className="grid grid-cols-2 gap-3 py-2">
               <Tile label="SMS sent" value={success.sms_count ?? 0} />
               <Tile label="Email sent" value={success.email_count ?? 0} />
               {(success.failed_count ?? 0) > 0 && (
                 <Tile label="Failures" value={success.failed_count ?? 0} tone="rose" />
+              )}
+              {(success.policy_blocked_count ?? 0) > 0 && (
+                <Tile
+                  label="Blocked by policy"
+                  value={success.policy_blocked_count ?? 0}
+                  tone="amber"
+                />
               )}
               <Tile label="Estimated cost" value={`$${(success.estimated_cost_usd ?? 0).toFixed(4)}`} />
             </div>
@@ -260,11 +308,31 @@ export function DispatchButton({ decisionId, branchId, audienceSize }: DispatchB
   );
 }
 
-function Tile({ label, value, tone = "muted" }: { label: string; value: number | string; tone?: "muted" | "rose" }) {
+function Tile({
+  label,
+  value,
+  tone = "muted",
+}: {
+  label: string;
+  value: number | string;
+  tone?: "muted" | "rose" | "amber";
+}) {
+  const border =
+    tone === "rose"
+      ? "border-rose-500/30"
+      : tone === "amber"
+      ? "border-amber-500/40"
+      : "border-border/70";
+  const valueColor =
+    tone === "rose"
+      ? "text-rose-600 dark:text-rose-400"
+      : tone === "amber"
+      ? "text-amber-700 dark:text-amber-300"
+      : "";
   return (
-    <div className={`rounded-md border bg-background p-3 ${tone === "rose" ? "border-rose-500/30" : "border-border/70"}`}>
+    <div className={`rounded-md border bg-background p-3 ${border}`}>
       <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{label}</p>
-      <p className={`mt-0.5 text-lg font-semibold tabular-nums ${tone === "rose" ? "text-rose-600 dark:text-rose-400" : ""}`}>{value}</p>
+      <p className={`mt-0.5 text-lg font-semibold tabular-nums ${valueColor}`}>{value}</p>
     </div>
   );
 }
