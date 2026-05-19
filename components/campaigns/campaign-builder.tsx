@@ -89,6 +89,33 @@ function defaultDraft(branchId: number): DraftState {
   };
 }
 
+/**
+ * "No offer" mode — operator wants to send a pure brand-presence
+ * message (no coupon, no order link, no expiry urgency). Used for
+ * "we miss you" pulses, anniversary thank-yous, or new-menu teasers
+ * where the goal is awareness rather than a measurable conversion.
+ *
+ * We zero out everything offer-related so the dry-run endpoint passes
+ * empty strings through to the executor, which then skips the CTA
+ * appender entirely.
+ */
+function applyNoOfferDefaults(draft: DraftState): DraftState {
+  return {
+    ...draft,
+    offerType: "none",
+    offerValue: 0,
+    offerDescription:
+      draft.offerDescription &&
+      !/% off|\$\s*off|free|bogo|buy one/i.test(draft.offerDescription)
+        ? draft.offerDescription
+        : "We were thinking about you today",
+    offerItems: "",
+    offerMinOrder: 0,
+    couponCode: "",
+    orderLink: "",
+  };
+}
+
 function applyPrefill(draft: DraftState, prefill: CampaignPrefill | null | undefined): DraftState {
   if (!prefill) return draft;
   const audienceIds = audienceOptions.map((o) => o.id) as readonly string[];
@@ -242,6 +269,31 @@ export function CampaignBuilder({
     setDraft((prev) => ({ ...prev, [key]: value }));
   }
 
+  function changeOfferType(nextType: string) {
+    setDraft((prev) => {
+      if (nextType === "none") return applyNoOfferDefaults(prev);
+      // Switching FROM "none" back to a real offer — restore a sensible
+      // baseline coupon/link if the operator hadn't filled them in,
+      // otherwise leave the existing values alone.
+      const dflt = defaultDraft(prev.branchId);
+      const restored: DraftState = {
+        ...prev,
+        offerType: nextType,
+        offerValue: prev.offerValue || dflt.offerValue,
+        offerDescription:
+          prev.offerDescription === "We were thinking about you today" ||
+          !prev.offerDescription
+            ? dflt.offerDescription
+            : prev.offerDescription,
+        couponCode: prev.couponCode || dflt.couponCode,
+        orderLink: prev.orderLink || dflt.orderLink,
+      };
+      return restored;
+    });
+  }
+
+  const isNoOffer = draft.offerType === "none";
+
   function changeBranch(newBranchId: number) {
     setDraft((prev) => {
       const prevDefaults = defaultDraft(prev.branchId);
@@ -334,13 +386,17 @@ export function CampaignBuilder({
 
         <SectionCard
           step="Step 2"
-          title="Offer & limited-time coupon"
-          subtitle="Describe the offer customers will see in SMS / email."
+          title={isNoOffer ? "Brand-presence message" : "Offer & limited-time coupon"}
+          subtitle={
+            isNoOffer
+              ? "Pure brand-presence pulse — no coupon, no order link. MIA writes a warm 'we were thinking about you' note tailored to each segment."
+              : "Describe the offer customers will see in SMS / email."
+          }
         >
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label>Offer type</Label>
-              <Select value={draft.offerType} onValueChange={(v) => update("offerType", v)}>
+              <Select value={draft.offerType} onValueChange={changeOfferType}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
@@ -350,80 +406,102 @@ export function CampaignBuilder({
                   <SelectItem value="bogo">Buy one get one</SelectItem>
                   <SelectItem value="free_item">Free item</SelectItem>
                   <SelectItem value="custom">Custom offer</SelectItem>
+                  <SelectItem value="none">
+                    No offer · Brand presence only
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="offer-value">Offer value</Label>
-              <Input
-                id="offer-value"
-                type="number"
-                value={draft.offerValue}
-                onChange={(e) => update("offerValue", Number(e.target.value))}
-              />
-            </div>
+            {!isNoOffer && (
+              <div className="space-y-1.5">
+                <Label htmlFor="offer-value">Offer value</Label>
+                <Input
+                  id="offer-value"
+                  type="number"
+                  value={draft.offerValue}
+                  onChange={(e) => update("offerValue", Number(e.target.value))}
+                />
+              </div>
+            )}
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="offer-desc">Customer-facing offer text</Label>
+            <Label htmlFor="offer-desc">
+              {isNoOffer ? "Message theme" : "Customer-facing offer text"}
+            </Label>
             <Input
               id="offer-desc"
               value={draft.offerDescription}
               onChange={(e) => update("offerDescription", e.target.value)}
-              placeholder="15% off your next order"
+              placeholder={
+                isNoOffer
+                  ? "We were thinking about you today"
+                  : "15% off your next order"
+              }
             />
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="offer-items">Items (optional)</Label>
-              <Input
-                id="offer-items"
-                value={draft.offerItems}
-                onChange={(e) => update("offerItems", e.target.value)}
-                placeholder="Falafel wrap, hummus plate"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="offer-min">Minimum order</Label>
-              <Input
-                id="offer-min"
-                type="number"
-                value={draft.offerMinOrder}
-                onChange={(e) => update("offerMinOrder", Number(e.target.value))}
-              />
-            </div>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="coupon">Coupon code</Label>
-              <Input id="coupon" value={draft.couponCode} onChange={(e) => update("couponCode", e.target.value)} />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Voucher validity</Label>
-              <Select
-                value={String(draft.couponExpiryHours)}
-                onValueChange={(v) => update("couponExpiryHours", Number(v))}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="4">4 hours · Urgent same-day</SelectItem>
-                  <SelectItem value="24">24 hours · One full day</SelectItem>
-                  <SelectItem value="72">3 days · Weekend window</SelectItem>
-                  <SelectItem value="168">7 days · One week</SelectItem>
-                  <SelectItem value="336">14 days · Two weeks</SelectItem>
-                  <SelectItem value="720">30 days · One month</SelectItem>
-                </SelectContent>
-              </Select>
-              <p className="text-[10px] text-muted-foreground">
-                Coupon becomes unredeemable after this window from the moment of dispatch.
+            {isNoOffer && (
+              <p className="text-[11px] text-muted-foreground">
+                MIA uses this as a tone hint, not literal copy. It will still
+                personalise the message per segment — VIP gets a warmer
+                anniversary-style note, win-back gets a gentler invitation.
               </p>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="link">Order link</Label>
-              <Input id="link" value={draft.orderLink} onChange={(e) => update("orderLink", e.target.value)} />
-            </div>
+            )}
           </div>
+          {!isNoOffer && (
+            <>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="offer-items">Items (optional)</Label>
+                  <Input
+                    id="offer-items"
+                    value={draft.offerItems}
+                    onChange={(e) => update("offerItems", e.target.value)}
+                    placeholder="Falafel wrap, hummus plate"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="offer-min">Minimum order</Label>
+                  <Input
+                    id="offer-min"
+                    type="number"
+                    value={draft.offerMinOrder}
+                    onChange={(e) => update("offerMinOrder", Number(e.target.value))}
+                  />
+                </div>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="coupon">Coupon code</Label>
+                  <Input id="coupon" value={draft.couponCode} onChange={(e) => update("couponCode", e.target.value)} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Voucher validity</Label>
+                  <Select
+                    value={String(draft.couponExpiryHours)}
+                    onValueChange={(v) => update("couponExpiryHours", Number(v))}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="4">4 hours · Urgent same-day</SelectItem>
+                      <SelectItem value="24">24 hours · One full day</SelectItem>
+                      <SelectItem value="72">3 days · Weekend window</SelectItem>
+                      <SelectItem value="168">7 days · One week</SelectItem>
+                      <SelectItem value="336">14 days · Two weeks</SelectItem>
+                      <SelectItem value="720">30 days · One month</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <p className="text-[10px] text-muted-foreground">
+                    Coupon becomes unredeemable after this window from the moment of dispatch.
+                  </p>
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="link">Order link</Label>
+                  <Input id="link" value={draft.orderLink} onChange={(e) => update("orderLink", e.target.value)} />
+                </div>
+              </div>
+            </>
+          )}
         </SectionCard>
 
         <SectionCard
@@ -554,8 +632,10 @@ export function CampaignBuilder({
                 {toneOptions.find((t) => t.id === draft.tone)?.label}
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
-                {draft.channels.map((c) => c.toUpperCase()).join(" + ")} · Coupon {draft.couponCode} ·{" "}
-                {formatExpiryWindow(draft.couponExpiryHours)}
+                {draft.channels.map((c) => c.toUpperCase()).join(" + ")} ·{" "}
+                {isNoOffer
+                  ? "No coupon · No order link · Brand presence"
+                  : `Coupon ${draft.couponCode} · ${formatExpiryWindow(draft.couponExpiryHours)}`}
               </p>
             </div>
             <Button
@@ -578,20 +658,40 @@ export function CampaignBuilder({
           <CardContent className="space-y-2 text-sm">
             <PreviewRow label="Restaurant" value={selectedBranch?.name || `Branch #${draft.branchId}`} />
             <PreviewRow label="Restaurant time" value={selectedBranch?.timezone || "UTC"} />
-            <PreviewRow label="Offer" value={draft.offerDescription || "—"} />
-            <PreviewRow label="Coupon" value={`${draft.couponCode || "—"} · ${formatExpiryWindow(draft.couponExpiryHours)}`} mono />
+            <PreviewRow
+              label={isNoOffer ? "Theme" : "Offer"}
+              value={draft.offerDescription || "—"}
+            />
+            {isNoOffer ? (
+              <PreviewRow label="Coupon" value="No coupon · brand presence" />
+            ) : (
+              <PreviewRow
+                label="Coupon"
+                value={`${draft.couponCode || "—"} · ${formatExpiryWindow(draft.couponExpiryHours)}`}
+                mono
+              />
+            )}
             <PreviewRow label="Audience" value={audienceOptions.find((a) => a.id === draft.audience)?.label || "—"} />
             <PreviewRow label="Tone" value={toneOptions.find((t) => t.id === draft.tone)?.label || "—"} />
             <PreviewRow label="Channels" value={draft.channels.map((c) => c.toUpperCase()).join(" + ") || "—"} />
           </CardContent>
         </Card>
-        <p className="text-xs text-muted-foreground">
-          MIA generates SMS and email variants around{" "}
-          <span className="font-medium text-foreground">{draft.offerDescription || "your offer"}</span>, attaches the order link,
-          includes coupon{" "}
-          <span className="font-mono text-[11px]">{draft.couponCode || "code"}</span>, and frames it as a{" "}
-          {formatExpiryWindow(draft.couponExpiryHours)} limited-time offer.
-        </p>
+        {isNoOffer ? (
+          <p className="text-xs text-muted-foreground">
+            MIA writes a warm, brand-only SMS and email built around{" "}
+            <span className="font-medium text-foreground">{draft.offerDescription || "your theme"}</span>.{" "}
+            <span className="font-medium text-foreground">No coupon, no order link, no expiry urgency.</span>{" "}
+            Best for anniversary notes, new-menu teasers, or "we miss you" pulses.
+          </p>
+        ) : (
+          <p className="text-xs text-muted-foreground">
+            MIA generates SMS and email variants around{" "}
+            <span className="font-medium text-foreground">{draft.offerDescription || "your offer"}</span>, attaches the order link,
+            includes coupon{" "}
+            <span className="font-mono text-[11px]">{draft.couponCode || "code"}</span>, and frames it as a{" "}
+            {formatExpiryWindow(draft.couponExpiryHours)} limited-time offer.
+          </p>
+        )}
       </aside>
     </div>
   );
