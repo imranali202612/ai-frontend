@@ -44,6 +44,15 @@ interface DispatchResult {
   policy_blocked_count?: number;
   policy_blocked_reasons?: Record<string, number>;
   policy_blocked_summary?: string;
+  // Per-customer detail so the operator can see WHO was blocked and WHY,
+  // not just "6 customers blocked".
+  policy_blocked_customers?: Array<{
+    customer_id: string;
+    first_name?: string;
+    channel?: string;
+    reason: string;
+    reason_code?: string;
+  }>;
 }
 
 /**
@@ -244,7 +253,8 @@ export function DispatchButton({ decisionId, branchId, audienceSize }: DispatchB
             </DialogHeader>
             {/* Honest, business-readable block when policy blocked everything.
                 Without this card the operator saw 0/0/0 and "Dispatch complete"
-                with no explanation — looked like a silent failure. */}
+                with no explanation. We now also list the blocked customers by
+                name so the operator knows WHO can't receive, not just how many. */}
             {(success.policy_blocked_count ?? 0) > 0 &&
               (success.sms_count ?? 0) === 0 &&
               (success.email_count ?? 0) === 0 && (
@@ -253,7 +263,31 @@ export function DispatchButton({ decisionId, branchId, audienceSize }: DispatchB
                     {success.policy_blocked_summary ||
                       `${success.policy_blocked_count} customers blocked by MIA safety policy`}
                   </p>
-                  {success.policy_blocked_reasons && (
+                  {success.policy_blocked_customers && success.policy_blocked_customers.length > 0 && (
+                    <details className="mt-2" open>
+                      <summary className="cursor-pointer text-[11px] font-medium opacity-90">
+                        Per-customer detail ({success.policy_blocked_customers.length})
+                      </summary>
+                      <ul className="mt-1.5 max-h-44 space-y-1 overflow-auto rounded border border-amber-500/30 bg-background/40 p-2 text-[11px]">
+                        {success.policy_blocked_customers.map((c, idx) => (
+                          <li key={idx} className="flex items-start gap-2">
+                            <span className="font-medium">
+                              {c.first_name || `#${c.customer_id}`}
+                            </span>
+                            {c.channel && (
+                              <span className="rounded bg-amber-500/15 px-1.5 py-0.5 font-mono uppercase tracking-wider text-[9px]">
+                                {c.channel}
+                              </span>
+                            )}
+                            <span className="text-amber-900/80 dark:text-amber-200/80">
+                              {c.reason}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  )}
+                  {!success.policy_blocked_customers && success.policy_blocked_reasons && (
                     <ul className="mt-1.5 space-y-0.5 text-[11px]">
                       {Object.entries(success.policy_blocked_reasons).map(([reason, count]) => (
                         <li key={reason} className="font-mono">
@@ -264,8 +298,8 @@ export function DispatchButton({ decisionId, branchId, audienceSize }: DispatchB
                   )}
                   <p className="mt-1.5 text-[11px] opacity-80">
                     Customers blocked by the weekly frequency cap will be reachable
-                    again next week — or set <span className="font-mono">MIA_TEST_MODE=true</span>{" "}
-                    on the policy-guard Lambda for development testing.
+                    again next week. An admin can adjust the per-week SMS / email cap
+                    for this branch from <span className="font-mono">Admin → Branches → Open → Policy</span>.
                   </p>
                 </div>
               )}

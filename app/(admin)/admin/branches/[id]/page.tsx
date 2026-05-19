@@ -3,6 +3,7 @@ import { ArrowLeft } from "lucide-react";
 import { notFound } from "next/navigation";
 
 import { PageHeader } from "@/components/app/page-header";
+import { PolicyCapsCard } from "@/components/admin/policy-caps-card";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -48,6 +49,10 @@ export default async function BranchDetailPage({ params }: Props) {
         <Stat label="Orders 24h" value={formatNumber(branch.recent_orders_24h)} />
         <Stat label="Orders 7d" value={formatNumber(branch.orders_7d)} />
         <Stat label="Menu items" value={formatNumber(branch.menu_item_count)} />
+      </div>
+
+      <div className="mt-6">
+        <PolicyCapsCard branchId={branch.branch_id} />
       </div>
 
       <div className="mt-6 grid gap-4 lg:grid-cols-3">
