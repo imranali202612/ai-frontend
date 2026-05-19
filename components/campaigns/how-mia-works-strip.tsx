@@ -1,52 +1,95 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import {
   Activity,
+  Cake,
   ChevronDown,
   ChevronUp,
   Clock,
+  Cloud,
+  CloudRain,
+  CloudSnow,
+  Crown,
   Database,
+  Heart,
+  Loader2,
   Radar,
+  RefreshCw,
   ShieldCheck,
   Sparkles,
+  Sun,
+  TrendingDown,
+  Users,
   Zap,
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
+import { formatRestaurantDateTime } from "@/lib/utils/format";
+import type { TriggerStatusItem, TriggersStatus } from "@/lib/api/schemas";
 
 /**
- * Investor-facing visibility strip showing exactly how often MIA acts and
- * what triggers what. Operators frequently ask "how does this thing know?"
- * — answering it inline turns a black-box AI into a transparent system.
+ * Live intelligence explainer.
  *
- * Three rows:
- *   1. Trigger scan      — every 15 minutes, runs against branch baselines
- *   2. Intelligence rebuild — nightly, recomputes RFM + baselines + co-occurrence
- *   3. Approval delivery — instant after operator approval, gated by safety mode
+ * Replaces the previous static 3-card panel with a data-driven view of
+ * exactly what MIA is watching for THIS restaurant right now. Operators
+ * frequently ask "why didn't MIA generate anything today?" — the answer
+ * is one of:
+ *   * Slow-period threshold not crossed -> show their current baseline
+ *   * Weather doesn't match -> show today's actual weather
+ *   * No birthday / anniversary match -> say so explicitly
+ * Without this panel the answer is invisible and the system feels broken.
  *
- * The component is collapsible so it doesn't dominate the dashboard once
- * the operator has seen it. Default-expanded on first render so the demo
- * lands with full context, then folds away on subsequent visits.
+ * Data comes from `GET /api/branches/{id}/triggers-status`, which is a
+ * pure read path (no RDS, only Redis + Lambda config + EventBridge log
+ * tail). Polls once per minute so the "last automatic check" line is
+ * always within a 15-min trigger cadence.
  */
-
-const TRIGGER_INTERVAL_MIN = 15;
 const STORAGE_KEY = "mia.studio.howItWorksOpen";
 
-export function HowMiaWorksStrip() {
-  const [open, setOpen] = useState<boolean>(true);
-  const [now, setNow] = useState<Date>(() => new Date());
+const ICON_BY_TRIGGER: Record<string, React.ComponentType<{ className?: string }>> = {
+  slow_period: TrendingDown,
+  weather_rain: CloudRain,
+  weather_hot: Sun,
+  weather_cold: CloudSnow,
+  birthday: Cake,
+  first_order_followup: Users,
+  vip_anniversary: Crown,
+  big_spender_plateau: Heart,
+};
 
-  // Restore the operator's preferred fold state across visits.
+const CATEGORY_LABEL: Record<string, string> = {
+  demand_recovery: "Demand recovery",
+  weather: "Weather-aware",
+  lifecycle: "Customer lifecycle",
+  retention: "Retention",
+};
+
+const CATEGORY_ACCENT: Record<string, string> = {
+  demand_recovery: "bg-primary/10 text-primary",
+  weather: "bg-sky-500/10 text-sky-600 dark:text-sky-400",
+  lifecycle: "bg-pink-500/10 text-pink-600 dark:text-pink-400",
+  retention: "bg-amber-500/10 text-amber-700 dark:text-amber-400",
+};
+
+export function HowMiaWorksStrip({ branchId }: { branchId?: number | string | null }) {
+  const [open, setOpen] = useState<boolean>(true);
+
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem(STORAGE_KEY);
       if (saved === "false") setOpen(false);
     } catch {
-      /* localStorage may be unavailable (Safari private mode) — accept default */
+      /* localStorage may be unavailable */
     }
   }, []);
 
@@ -59,17 +102,27 @@ export function HowMiaWorksStrip() {
     }
   }
 
-  // Tick once a minute so the "next scan in N min" countdown stays fresh
-  // without burning CPU. We do not need second-precision.
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(new Date()), 60_000);
-    return () => window.clearInterval(id);
-  }, []);
+  // Live triggers query. Fetches from the proxy so the session cookie
+  // flows correctly. Polls once a minute so the "last check" line and
+  // "next scan in N min" countdown stay fresh.
+  const query = useQuery({
+    queryKey: ["triggers-status", branchId],
+    enabled: branchId != null && branchId !== "",
+    queryFn: async (): Promise<TriggersStatus> => {
+      const url = `/api/proxy/branches/${branchId}/triggers-status`;
+      const res = await fetch(url, { cache: "no-store" });
+      if (!res.ok) throw new Error(`Failed to load triggers (${res.status})`);
+      return res.json();
+    },
+    refetchInterval: 60_000,
+    staleTime: 30_000,
+  });
 
-  const minutesUntilNextScan = computeMinutesUntilNextScan(now, TRIGGER_INTERVAL_MIN);
+  const status = query.data;
+  const grouped = useMemo(() => groupByCategory(status?.triggers ?? []), [status?.triggers]);
 
   return (
-    <Card className="border-primary/20 bg-gradient-to-br from-primary/[0.04] via-background to-background">
+    <Card className="anim-fade-up border-primary/20 bg-gradient-to-br from-primary/[0.04] via-background to-background">
       <CardContent className="p-4 sm:p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -77,21 +130,14 @@ export function HowMiaWorksStrip() {
               <Sparkles className="size-4" />
             </div>
             <div>
-              <p className="text-sm font-semibold">How MIA works for your restaurant</p>
+              <p className="text-sm font-semibold">What MIA is watching for you</p>
               <p className="text-xs text-muted-foreground">
-                Always-on intelligence with a human-in-the-loop. Nothing reaches a customer without your
-                approval.
+                Eight signals, always on. Nothing reaches a customer until you tap approve.
               </p>
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            <Badge variant="outline" className="hidden gap-1.5 border-emerald-500/30 bg-emerald-500/[0.06] text-emerald-700 dark:text-emerald-400 sm:inline-flex">
-              <span className="relative flex size-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500/60 opacity-75" />
-                <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
-              </span>
-              Live
-            </Badge>
+            <LiveBadge query={query} />
             <Button
               size="sm"
               variant="ghost"
@@ -105,35 +151,23 @@ export function HowMiaWorksStrip() {
         </div>
 
         {open && (
-          <div className="mt-4 grid gap-3 sm:grid-cols-3">
-            <Step
-              icon={<Radar className="size-4" />}
-              title="Detects in real time"
-              cadence={`Every ${TRIGGER_INTERVAL_MIN} minutes`}
-              detail="MIA compares your current order rate to your branch baseline (12-week DOW + hour). When you're ≥30% behind, it acts."
-              footnote={
-                minutesUntilNextScan != null
-                  ? `Next automatic check in ~${minutesUntilNextScan} min`
-                  : undefined
-              }
-              accent="primary"
-            />
-            <Step
-              icon={<Database className="size-4" />}
-              title="Refreshes intelligence"
-              cadence="Nightly · 11pm restaurant time"
-              detail="RFM segments (VIP, Loyal, Regular, At-risk, Lost), order baselines, and item co-occurrence matrices recomputed from your live data."
-              footnote="Manual refresh available from the dashboard banner if needed."
-              accent="info"
-            />
-            <Step
-              icon={<ShieldCheck className="size-4" />}
-              title="You approve before sending"
-              cadence="Notify-and-approve mode"
-              detail="When MIA proposes a campaign, it lands in your inbox above. One tap to approve, real-time delivery — or reject with a reason."
-              footnote="Auto-promotion to autonomous mode is gated on 30 days of clean approvals per capability."
-              accent="good"
-            />
+          <div className="mt-4 space-y-4">
+            {/* Snapshot row: cadence + last run + weather + baseline */}
+            <SnapshotRow status={status} loading={query.isLoading} />
+
+            {/* Triggers grouped by category */}
+            {query.isError ? (
+              <ErrorBanner message={(query.error as Error)?.message ?? "Could not load triggers"} />
+            ) : (
+              <div className="grid gap-3 lg:grid-cols-2">
+                {Object.entries(grouped).map(([category, items]) => (
+                  <CategoryGroup key={category} category={category} items={items} />
+                ))}
+              </div>
+            )}
+
+            {/* Foot: refresh + scan summary */}
+            <ScanSummary status={status} loading={query.isLoading} onRefresh={() => query.refetch()} />
           </div>
         )}
       </CardContent>
@@ -141,65 +175,288 @@ export function HowMiaWorksStrip() {
   );
 }
 
-function Step({
-  icon,
-  title,
-  cadence,
-  detail,
-  footnote,
-  accent,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  cadence: string;
-  detail: string;
-  footnote?: string;
-  accent: "primary" | "info" | "good";
-}) {
-  const accentClass: Record<typeof accent, string> = {
-    primary: "bg-primary/10 text-primary border-primary/25",
-    info: "bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/25",
-    good: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/25",
-  };
+// ---------------------------------------------------------------------------
 
+function LiveBadge({ query }: { query: ReturnType<typeof useQuery<TriggersStatus>> }) {
+  if (query.isLoading) {
+    return (
+      <Badge variant="outline" className="hidden gap-1.5 sm:inline-flex">
+        <Loader2 className="size-3 animate-spin" /> Loading
+      </Badge>
+    );
+  }
+  if (query.isError) {
+    return (
+      <Badge variant="outline" className="hidden gap-1.5 border-amber-500/30 bg-amber-500/[0.06] text-amber-700 dark:text-amber-400 sm:inline-flex">
+        Offline · using last known data
+      </Badge>
+    );
+  }
   return (
-    <div className="rounded-lg border border-border bg-background p-4">
-      <div className="flex items-center gap-2">
-        <span className={cn("inline-flex size-7 items-center justify-center rounded-md border", accentClass[accent])}>
-          {icon}
-        </span>
-        <div className="min-w-0">
-          <p className="text-sm font-semibold leading-tight">{title}</p>
-          <p className="flex items-center gap-1 text-[11px] text-muted-foreground">
-            <Clock className="size-3" />
-            {cadence}
-          </p>
-        </div>
+    <Badge variant="outline" className="hidden gap-1.5 border-emerald-500/30 bg-emerald-500/[0.06] text-emerald-700 dark:text-emerald-400 sm:inline-flex">
+      <span className="relative flex size-2">
+        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500/60 opacity-75" />
+        <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
+      </span>
+      Live
+    </Badge>
+  );
+}
+
+function SnapshotRow({
+  status,
+  loading,
+}: {
+  status: TriggersStatus | undefined;
+  loading: boolean;
+}) {
+  if (loading || !status) {
+    return (
+      <div className="grid gap-2 sm:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="h-16 animate-pulse rounded-md bg-muted/50" />
+        ))}
       </div>
-      <p className="mt-2.5 text-xs leading-relaxed text-muted-foreground">{detail}</p>
-      {footnote && (
-        <p className="mt-2 flex items-start gap-1 text-[11px] text-foreground/80">
-          <Zap className="mt-0.5 size-3 shrink-0 text-primary" />
-          {footnote}
-        </p>
-      )}
+    );
+  }
+  const baseline = status.scan.current_baseline_orders_per_window;
+  return (
+    <div className="grid gap-2 text-xs sm:grid-cols-4">
+      <SnapshotTile
+        icon={<Clock className="size-3.5" />}
+        label="Restaurant time"
+        value={status.branch_local_label}
+        sub={status.branch_timezone}
+      />
+      <SnapshotTile
+        icon={<Radar className="size-3.5" />}
+        label="Last automatic scan"
+        value={
+          status.scan.last_run_at
+            ? relativeFromNow(status.scan.last_run_at)
+            : "Within the last 15 min"
+        }
+        sub={`${status.scan.schedule}`}
+      />
+      <SnapshotTile
+        icon={weatherIcon(status.weather.condition)}
+        label="Live weather"
+        value={
+          status.weather.condition
+            ? `${capitalise(status.weather.condition)}${
+                status.weather.temperature_f != null
+                  ? ` · ${Math.round(status.weather.temperature_f)}°F`
+                  : ""
+              }`
+            : "Not available"
+        }
+        sub={
+          status.weather.as_of
+            ? `as of ${relativeFromNow(status.weather.as_of)}`
+            : "weather feed pending"
+        }
+      />
+      <SnapshotTile
+        icon={<TrendingDown className="size-3.5" />}
+        label="Baseline this hour"
+        value={
+          baseline != null
+            ? `${baseline.toFixed(1)} orders / 15 min`
+            : "Computing"
+        }
+        sub={`Drop ≥ ${status.scan.deficit_threshold_pct}% to trigger`}
+      />
     </div>
   );
 }
 
-/**
- * The trigger detector runs on a `rate(15 minutes)` EventBridge rule that
- * starts at AWS account creation. We don't have that timestamp, so this
- * is a pragmatic approximation — it shows roughly how long until the next
- * 15-minute boundary in the operator's wall clock. Close enough to be
- * useful demo info; not promised to be cycle-accurate.
- */
-function computeMinutesUntilNextScan(now: Date, intervalMin: number): number {
-  const minutes = now.getMinutes();
-  const remainder = minutes % intervalMin;
-  const minutesLeft = remainder === 0 ? intervalMin : intervalMin - remainder;
-  return minutesLeft;
+function SnapshotTile({
+  icon,
+  label,
+  value,
+  sub,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: string;
+  sub?: string;
+}) {
+  return (
+    <div className="rounded-md border border-border bg-background p-2.5">
+      <div className="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+        {icon}
+        {label}
+      </div>
+      <p className="mt-1 line-clamp-1 text-sm font-semibold">{value}</p>
+      {sub && <p className="line-clamp-1 text-[10px] text-muted-foreground">{sub}</p>}
+    </div>
+  );
 }
 
-// Placeholder so the import surface stays small even if Activity becomes used elsewhere.
-export { Activity };
+function CategoryGroup({
+  category,
+  items,
+}: {
+  category: string;
+  items: TriggerStatusItem[];
+}) {
+  return (
+    <div className="rounded-lg border border-border bg-background p-3">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <span
+          className={cn(
+            "rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider",
+            CATEGORY_ACCENT[category] ?? "bg-muted text-muted-foreground",
+          )}
+        >
+          {CATEGORY_LABEL[category] ?? category}
+        </span>
+        <span className="text-[10px] text-muted-foreground">
+          {items.length} signal{items.length === 1 ? "" : "s"}
+        </span>
+      </div>
+      <ul className="space-y-2.5">
+        {items.map((t) => (
+          <TriggerRow key={t.id} t={t} />
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function TriggerRow({ t }: { t: TriggerStatusItem }) {
+  const Icon = ICON_BY_TRIGGER[t.id] ?? Activity;
+  return (
+    <li className="flex items-start gap-2.5">
+      <span
+        className={cn(
+          "mt-0.5 grid size-7 shrink-0 place-items-center rounded-md",
+          t.enabled
+            ? "bg-primary/10 text-primary"
+            : "bg-muted text-muted-foreground",
+        )}
+      >
+        <Icon className="size-3.5" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-1.5">
+          <p className="line-clamp-1 text-sm font-medium">{t.title}</p>
+          {!t.enabled && (
+            <Badge variant="outline" className="h-4 px-1 text-[9px] text-muted-foreground">
+              off
+            </Badge>
+          )}
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                type="button"
+                aria-label="What this checks"
+                className="ml-auto rounded-md p-0.5 text-muted-foreground/60 hover:text-foreground"
+              >
+                <Database className="size-3" />
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="left" className="max-w-xs text-xs leading-relaxed">
+              <p className="font-semibold">{t.what_mia_checks}</p>
+              <p className="mt-1.5 text-[11px] text-muted-foreground">
+                Threshold: <span className="font-mono">{t.threshold}</span>
+              </p>
+            </TooltipContent>
+          </Tooltip>
+        </div>
+        <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
+          {t.business_outcome}
+        </p>
+        <p className="mt-1 text-[11px] leading-relaxed text-foreground/80">
+          <Zap className="mr-1 inline size-2.5 text-primary" />
+          {t.current_context}
+        </p>
+      </div>
+    </li>
+  );
+}
+
+function ScanSummary({
+  status,
+  loading,
+  onRefresh,
+}: {
+  status: TriggersStatus | undefined;
+  loading: boolean;
+  onRefresh: () => void;
+}) {
+  return (
+    <div className="flex flex-col items-start justify-between gap-2 rounded-md border border-dashed border-border bg-muted/30 px-3 py-2 text-[11px] sm:flex-row sm:items-center">
+      <div className="text-muted-foreground">
+        {loading || !status ? (
+          <span>Loading scan history…</span>
+        ) : status.scan.last_run_summary ? (
+          <span>
+            <span className="font-medium text-foreground">Last automatic check:</span>{" "}
+            {status.scan.last_run_summary.replace(/^[^I]*INFO\s+/, "").replace(/^[^\]]*\]\s*/, "")}
+          </span>
+        ) : (
+          <span>
+            The trigger detector runs {status.scan.schedule}; no recent summary line in CloudWatch yet.
+          </span>
+        )}
+      </div>
+      <Button size="sm" variant="ghost" onClick={onRefresh} disabled={loading} className="h-7 px-2 text-[11px]">
+        <RefreshCw className={cn("mr-1 size-3", loading && "animate-spin")} /> Refresh
+      </Button>
+    </div>
+  );
+}
+
+function ErrorBanner({ message }: { message: string }) {
+  return (
+    <div className="rounded-md border border-amber-500/30 bg-amber-500/[0.06] p-3 text-xs text-amber-700 dark:text-amber-400">
+      <p className="font-semibold">Couldn&apos;t load the live signal status</p>
+      <p className="mt-0.5 text-[11px] text-muted-foreground">
+        Showing static defaults below. {message}
+      </p>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+
+function groupByCategory(triggers: TriggerStatusItem[]): Record<string, TriggerStatusItem[]> {
+  const out: Record<string, TriggerStatusItem[]> = {};
+  // Preserve a stable category order regardless of trigger return order
+  // so the panel doesn't flicker between renders when the backend shuffles.
+  for (const cat of ["demand_recovery", "weather", "lifecycle", "retention"]) {
+    const items = triggers.filter((t) => t.category === cat);
+    if (items.length) out[cat] = items;
+  }
+  // Any uncategorised triggers (future-proof) land in a misc bucket.
+  const misc = triggers.filter(
+    (t) => !["demand_recovery", "weather", "lifecycle", "retention"].includes(t.category),
+  );
+  if (misc.length) out.other = misc;
+  return out;
+}
+
+function weatherIcon(cond: string | null | undefined) {
+  const c = (cond || "").toLowerCase();
+  if (c.includes("rain") || c.includes("thunder") || c.includes("drizzle"))
+    return <CloudRain className="size-3.5" />;
+  if (c.includes("snow")) return <CloudSnow className="size-3.5" />;
+  if (c.includes("cloud")) return <Cloud className="size-3.5" />;
+  return <Sun className="size-3.5" />;
+}
+
+function capitalise(s: string): string {
+  if (!s) return "";
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+function relativeFromNow(iso: string): string {
+  const t = Date.parse(iso);
+  if (!Number.isFinite(t)) return "—";
+  const diffSec = Math.max(0, (Date.now() - t) / 1000);
+  if (diffSec < 60) return "just now";
+  if (diffSec < 3600) return `${Math.floor(diffSec / 60)} min ago`;
+  if (diffSec < 86400) return `${Math.floor(diffSec / 3600)} h ago`;
+  return formatRestaurantDateTime(iso, "America/Los_Angeles");
+}

@@ -231,6 +231,50 @@ export const DryRunResultSchema = z.object({
 });
 export type DryRunResult = z.infer<typeof DryRunResultSchema>;
 
+/**
+ * Per-trigger explainability for the Studio dashboard.
+ * Mirrors what GET /api/branches/{id}/triggers-status returns.
+ */
+export const TriggerStatusItemSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  what_mia_checks: z.string(),
+  business_outcome: z.string(),
+  threshold: z.string(),
+  current_context: z.string(),
+  enabled: z.boolean(),
+  category: z.string(),
+});
+export type TriggerStatusItem = z.infer<typeof TriggerStatusItemSchema>;
+
+export const TriggersStatusSchema = z.object({
+  branch_id: z.string(),
+  branch_name: z.string(),
+  branch_timezone: z.string(),
+  branch_local_time: z.string(),
+  branch_local_label: z.string(),
+  scan: z.object({
+    schedule: z.string(),
+    last_run_at: z.string().nullish(),
+    last_run_summary: z.string().nullish(),
+    deficit_threshold_pct: z.number().int(),
+    weather_deficit_threshold_pct: z.number().int(),
+    hot_threshold_f: z.number().int(),
+    cold_threshold_f: z.number().int(),
+    current_baseline_orders_per_window: z.number().nullish(),
+  }),
+  weather: z.object({
+    condition: z.string().nullish(),
+    temperature_f: z.number().nullish(),
+    as_of: z.string().nullish(),
+  }),
+  triggers_enabled_count: z.number().int(),
+  triggers_total_count: z.number().int(),
+  triggers: z.array(TriggerStatusItemSchema),
+  generated_at: z.string(),
+});
+export type TriggersStatus = z.infer<typeof TriggersStatusSchema>;
+
 export const AdminPilotBranchSchema = z.object({
   branch_id: z.number().int(),
   name: z.string(),

@@ -82,7 +82,7 @@ export default async function StudioCampaignsPage() {
       </div>
 
       <div className="mt-6">
-        <HowMiaWorksStrip />
+        <HowMiaWorksStrip branchId={user.branchId} />
       </div>
 
       <IntelligenceStaleBanner

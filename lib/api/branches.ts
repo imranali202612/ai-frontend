@@ -6,10 +6,12 @@ import {
   BranchPerformanceSchema,
   BranchPreviewSchema,
   BranchSummarySchema,
+  TriggersStatusSchema,
   type AdminPilotBranchList,
   type BranchPerformance,
   type BranchPreview,
   type BranchSummary,
+  type TriggersStatus,
 } from "./schemas";
 
 /**
@@ -68,4 +70,15 @@ export async function getBranchPerformance(
     `/api/branches/${branchId}/campaign-performance?days=${lookbackDays}`,
   );
   return BranchPerformanceSchema.parse(data);
+}
+
+/**
+ * Per-branch, per-trigger explainability. Powers the "What MIA is
+ * watching for you" panel on the operator dashboard.
+ */
+export async function getTriggersStatus(branchId: number): Promise<TriggersStatus> {
+  const data = await apiJson<unknown>(
+    `/api/branches/${branchId}/triggers-status`,
+  );
+  return TriggersStatusSchema.parse(data);
 }
