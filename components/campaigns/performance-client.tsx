@@ -38,11 +38,13 @@ import {
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import {
+  formatCurrency,
   formatNumber,
   formatPercent,
   formatRestaurantDateTime,
 } from "@/lib/utils/format";
 import type { BusinessCampaign, BusinessCampaignStatus } from "@/lib/business/types";
+import type { BranchPerformance } from "@/lib/api/schemas";
 
 /**
  * Investor-grade Campaign History page.
@@ -110,9 +112,15 @@ interface PerformanceClientProps {
   campaigns: BusinessCampaign[];
   branchName: string;
   branchTimezone: string;
+  /**
+   * Real engagement signal from `GET /api/branches/{id}/campaign-performance`.
+   * Optional + nullable so the page degrades gracefully (still shows the
+   * campaign log) if the backend call fails or the branch id is unknown.
+   */
+  performance: BranchPerformance | null;
 }
 
-export function PerformanceClient({ campaigns, branchName, branchTimezone }: PerformanceClientProps) {
+export function PerformanceClient({ campaigns, branchName, branchTimezone, performance }: PerformanceClientProps) {
   const [range, setRange] = useState<RangeKey>("30d");
   const [statusFilter, setStatusFilter] = useState<BusinessCampaignStatus | "all">("all");
   // Per-trigger filter — operators ask "show me only birthday campaigns" /
@@ -160,6 +168,8 @@ export function PerformanceClient({ campaigns, branchName, branchTimezone }: Per
 
   return (
     <div className="space-y-6">
+      <LiveEngagementCard performance={performance} />
+
       <FilterBar
         range={range}
         statusFilter={statusFilter}
@@ -190,6 +200,151 @@ export function PerformanceClient({ campaigns, branchName, branchTimezone }: Per
         branchName={branchName}
         branchTimezone={branchTimezone}
       />
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Live engagement (clicks + POS attribution) — fed by the campaign-performance API
+// ---------------------------------------------------------------------------
+
+function LiveEngagementCard({ performance }: { performance: BranchPerformance | null }) {
+  if (!performance) {
+    return (
+      <Card className="border-dashed">
+        <CardContent className="flex items-center gap-3 p-4 text-sm text-muted-foreground">
+          <Activity className="size-4" />
+          Live engagement metrics will appear here once your first campaign sends
+          and customers tap the link.
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const s = performance.summary;
+  const ctr = s.overall_click_through_rate;
+  const hasClickData = s.total_clicks > 0;
+  const hasOrderData = s.attributed_orders > 0;
+
+  return (
+    <Card className="anim-fade-up accent-glow border-primary/20">
+      <CardHeader className="pb-2">
+        <CardTitle className="flex items-center justify-between gap-2 text-base font-semibold">
+          <span className="flex items-center gap-2">
+            <TrendingUp className="size-4 text-primary" />
+            Live engagement
+          </span>
+          <span className="text-[11px] font-normal text-muted-foreground">
+            past {performance.lookback_days} days · {formatNumber(s.total_campaigns)} campaign
+            {s.total_campaigns === 1 ? "" : "s"} · {formatNumber(s.dispatched)} dispatched live
+          </span>
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <LiveMetricTile
+            icon={<Mail className="size-4" />}
+            label="Messages delivered"
+            value={formatNumber(s.total_delivered)}
+            sub={
+              s.total_delivered === 0
+                ? "No messages dispatched yet in this window"
+                : "SMS + email handed off to providers"
+            }
+            tone="info"
+          />
+          <LiveMetricTile
+            icon={<MessageSquare className="size-4" />}
+            label="Customers who clicked"
+            value={formatNumber(s.unique_clickers)}
+            sub={
+              hasClickData
+                ? `${formatNumber(s.total_clicks)} total clicks`
+                : "Tracker armed — waiting for first tap"
+            }
+            tone={hasClickData ? "good" : "neutral"}
+            highlight={hasClickData}
+          />
+          <LiveMetricTile
+            icon={<Activity className="size-4" />}
+            label="Click-through rate"
+            value={ctr == null ? "—" : formatPercent(ctr)}
+            sub={
+              ctr == null
+                ? "Will compute once delivered ≥ 1"
+                : ctr >= 0.05
+                ? "Healthy engagement"
+                : ctr >= 0.01
+                ? "Typical SMS engagement"
+                : "Below typical — review copy or segments"
+            }
+            tone={ctr != null && ctr >= 0.05 ? "good" : ctr != null && ctr >= 0.01 ? "info" : "neutral"}
+          />
+          <LiveMetricTile
+            icon={<Crown className="size-4" />}
+            label="Attributed orders"
+            value={formatNumber(s.attributed_orders)}
+            sub={
+              hasOrderData
+                ? `${formatCurrency(s.attributed_revenue)} revenue captured`
+                : "Needs MIA coupons minted in POS"
+            }
+            tone={hasOrderData ? "good" : "neutral"}
+            highlight={hasOrderData}
+          />
+        </div>
+        {!hasOrderData && (
+          <p className="mt-3 rounded-md border border-dashed border-border bg-muted/30 px-3 py-2 text-[11px] text-muted-foreground">
+            <span className="font-medium text-foreground">Note on attribution:</span> MIA mints
+            per-campaign coupon codes like <code className="font-mono">MIA6574H</code>.
+            Order attribution turns on as soon as those codes appear in the POS
+            <code className="font-mono"> coupon</code> table — until then click-through is the
+            cleanest signal we can show.
+          </p>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function LiveMetricTile({
+  icon,
+  label,
+  value,
+  sub,
+  tone = "neutral",
+  highlight,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: string;
+  sub?: string;
+  tone?: "neutral" | "good" | "warn" | "info";
+  highlight?: boolean;
+}) {
+  const toneAccent: Record<NonNullable<typeof tone>, string> = {
+    neutral: "bg-muted text-muted-foreground",
+    good: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+    warn: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
+    info: "bg-sky-500/10 text-sky-600 dark:text-sky-400",
+  };
+  return (
+    <div
+      className={cn(
+        "rounded-lg border bg-background/60 p-3 transition",
+        highlight ? "border-primary/30 shadow-sm" : "border-border",
+      )}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+          {label}
+        </p>
+        <div className={cn("grid size-7 shrink-0 place-items-center rounded-md", toneAccent[tone])}>
+          {icon}
+        </div>
+      </div>
+      <p className="mt-1.5 text-2xl font-semibold tabular-nums tracking-tight">{value}</p>
+      {sub && <p className="mt-0.5 line-clamp-1 text-[11px] text-muted-foreground">{sub}</p>}
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { PageHeader } from "@/components/app/page-header";
 import { PerformanceClient } from "@/components/campaigns/performance-client";
+import { getBranchPerformance } from "@/lib/api/branches";
 import { safeFetch } from "@/lib/api/client";
 import { requireRole } from "@/lib/auth/session";
 import { getOperatorWorkspace } from "@/lib/business/campaigns";
@@ -8,11 +9,29 @@ export const dynamic = "force-dynamic";
 
 export default async function PerformancePage() {
   const { user } = await requireRole("business");
-  const workspace = await safeFetch(() => getOperatorWorkspace(user.branchId), {
-    branches: [],
-    campaigns: [],
-    metrics: { totalCampaigns: 0, readyForReview: 0, audienceAnalyzed: 0, activeRestaurants: 0 },
-  });
+
+  // Two data sources running in parallel:
+  //   - `workspace`  : MIA's internal decision view (segments, statuses,
+  //                    audience size) — drives the campaign log table.
+  //   - `performance`: real engagement signal — actual customer clicks
+  //                    and (if POS coupons match) attributed orders +
+  //                    revenue. This is the data the CEO actually wants
+  //                    to see; without it the Performance page was just
+  //                    showing seeded preview numbers.
+  //
+  // Both fetches are wrapped in `safeFetch` because we never want a
+  // performance API hiccup to blank the campaign log for the operator.
+  const branchIdNumber = Number(user.branchId);
+  const [workspace, performance] = await Promise.all([
+    safeFetch(() => getOperatorWorkspace(user.branchId), {
+      branches: [],
+      campaigns: [],
+      metrics: { totalCampaigns: 0, readyForReview: 0, audienceAnalyzed: 0, activeRestaurants: 0 },
+    }),
+    Number.isFinite(branchIdNumber) && branchIdNumber > 0
+      ? safeFetch(() => getBranchPerformance(branchIdNumber, 30), null)
+      : Promise.resolve(null),
+  ]);
 
   const branch = workspace.branches.find((b) => String(b.branch_id) === String(user.branchId));
   const branchName = branch?.name || workspace.campaigns[0]?.branchName || "Your restaurant";
@@ -21,13 +40,14 @@ export default async function PerformancePage() {
   return (
     <>
       <PageHeader
-        title="Campaign history"
-        description="Every MIA decision for your restaurant — what was proposed, who was targeted, what you approved, and how often."
+        title="Campaign performance"
+        description="Real engagement from your customers — every link tap MIA recorded, plus order attribution where the POS has been wired to honor MIA coupons."
       />
       <PerformanceClient
         campaigns={workspace.campaigns}
         branchName={branchName}
         branchTimezone={branchTimezone}
+        performance={performance}
       />
     </>
   );

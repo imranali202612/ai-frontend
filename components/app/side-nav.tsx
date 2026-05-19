@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { Brand } from "@/components/app/brand";
+import { PendingApprovalBadge } from "@/components/app/pending-approval-badge";
 import { SignOutButton } from "@/components/app/sign-out-button";
 import { navForRole, type NavSection } from "@/components/app/nav-config";
 import { cn } from "@/lib/utils";
@@ -36,6 +37,15 @@ export function SideNav({ user }: { user: SessionUser }) {
             <ul className="space-y-0.5">
               {section.items.map((item) => {
                 const active = isActive(pathname, item.href, item.match);
+                // The pending-approvals badge is rendered inline next to
+                // the operator's "Campaigns" landing link — that's the
+                // page they jump to to action a pending decision. We
+                // deliberately don't surface the badge on every nav
+                // item (it would dilute the signal). Admin role has its
+                // own decisions inbox, but the badge there is currently
+                // less actionable so we hold off until ops asks.
+                const showPendingBadge =
+                  user.role === "business" && item.href === "/studio";
                 return (
                   <li key={item.href}>
                     <Link
@@ -48,7 +58,10 @@ export function SideNav({ user }: { user: SessionUser }) {
                       )}
                     >
                       <item.icon className="size-4 shrink-0" />
-                      {item.label}
+                      <span className="flex-1">{item.label}</span>
+                      {showPendingBadge && (
+                        <PendingApprovalBadge branchId={user.branchId} />
+                      )}
                     </Link>
                   </li>
                 );

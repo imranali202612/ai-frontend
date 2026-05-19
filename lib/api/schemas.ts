@@ -247,6 +247,80 @@ export const AdminPilotBranchListSchema = z.object({
 });
 export type AdminPilotBranchList = z.infer<typeof AdminPilotBranchListSchema>;
 
+/**
+ * Campaign performance returned by GET /api/branches/{id}/campaign-performance.
+ *
+ * `attribution` is the precise but POS-dependent number (orders that
+ * explicitly carried the campaign coupon code). It can be null if no code
+ * was minted; zero if the POS hasn't yet been wired to honour MIA-minted
+ * codes. `engagement` is the always-available signal from the MIA click
+ * tracker — this is what the dashboard should lead with today.
+ */
+export const CampaignAttributionSchema = z
+  .object({
+    orders_count: z.number().int().nonnegative().default(0),
+    gross_revenue: z.number().nonnegative().default(0),
+    response_rate: z.number().nullish(),
+    first_order_at: z.string().nullish(),
+    last_order_at: z.string().nullish(),
+    window_state: z.enum(["pending", "open", "closed", "unknown"]).optional(),
+    mode: z.enum(["coupon_code", "no_pos_match"]).optional(),
+    note: z.string().nullish(),
+  })
+  .nullish();
+
+export const CampaignEngagementSchema = z.object({
+  clicks_total: z.number().int().nonnegative().default(0),
+  unique_clickers: z.number().int().nonnegative().default(0),
+  delivered_count: z.number().int().nonnegative().default(0),
+  click_through_rate: z.number().nullish(),
+});
+
+export const CampaignPerformanceRowSchema = z.object({
+  decision_id: z.string(),
+  logged_at: z.string(),
+  trigger_type: z.string().nullish(),
+  audience_size: z.number().int().nonnegative().default(0),
+  channel_sms: z.number().int().nonnegative().default(0),
+  channel_email: z.number().int().nonnegative().default(0),
+  offer_description: z.string().nullish(),
+  coupon_code: z.string().nullish(),
+  send_at: z.string().nullish(),
+  expires_at: z.string().nullish(),
+  validity_hours: z.number().int().nonnegative().default(0),
+  dispatch_mode: z.string().default("unknown"),
+  messages_queued: z.number().int().nonnegative().default(0),
+  live_dispatched_at: z.string().nullish(),
+  live_dispatched_by: z.string().nullish(),
+  live_reason: z.string().nullish(),
+  attribution: CampaignAttributionSchema,
+  engagement: CampaignEngagementSchema,
+});
+export type CampaignPerformanceRow = z.infer<typeof CampaignPerformanceRowSchema>;
+
+export const CampaignPerformanceSummarySchema = z.object({
+  total_campaigns: z.number().int().nonnegative().default(0),
+  dispatched: z.number().int().nonnegative().default(0),
+  simulated: z.number().int().nonnegative().default(0),
+  attributed_orders: z.number().int().nonnegative().default(0),
+  attributed_revenue: z.number().nonnegative().default(0),
+  total_clicks: z.number().int().nonnegative().default(0),
+  unique_clickers: z.number().int().nonnegative().default(0),
+  total_delivered: z.number().int().nonnegative().default(0),
+  overall_click_through_rate: z.number().nullish(),
+  last_campaign_at: z.string().nullish(),
+});
+export type CampaignPerformanceSummary = z.infer<typeof CampaignPerformanceSummarySchema>;
+
+export const BranchPerformanceSchema = z.object({
+  branch_id: z.string(),
+  lookback_days: z.number().int().positive(),
+  summary: CampaignPerformanceSummarySchema,
+  campaigns: z.array(CampaignPerformanceRowSchema),
+  generated_at: z.string(),
+});
+export type BranchPerformance = z.infer<typeof BranchPerformanceSchema>;
+
 export const BranchPreviewSchema = z.object({
   branch_id: z.number().int(),
   name: z.string(),

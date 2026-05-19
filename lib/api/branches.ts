@@ -3,9 +3,11 @@ import { z } from "zod";
 import { apiJson } from "./client";
 import {
   AdminPilotBranchListSchema,
+  BranchPerformanceSchema,
   BranchPreviewSchema,
   BranchSummarySchema,
   type AdminPilotBranchList,
+  type BranchPerformance,
   type BranchPreview,
   type BranchSummary,
 } from "./schemas";
@@ -50,4 +52,20 @@ export async function removePilotBranch(branchId: number) {
     `/api/admin/branches/${branchId}`,
     { method: "DELETE" },
   );
+}
+
+/**
+ * Real campaign performance (clicks from `mia-clicks-{env}` + best-effort
+ * coupon attribution from POS). Authoritative source for the operator's
+ * Performance page — replaces the seeded `buildPreviewAttribution` we used
+ * during early development.
+ */
+export async function getBranchPerformance(
+  branchId: number,
+  lookbackDays = 30,
+): Promise<BranchPerformance> {
+  const data = await apiJson<unknown>(
+    `/api/branches/${branchId}/campaign-performance?days=${lookbackDays}`,
+  );
+  return BranchPerformanceSchema.parse(data);
 }
