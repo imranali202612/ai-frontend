@@ -1,0 +1,31 @@
+# Keep the Docker build context small.
+
+.git/
+.gitignore
+.vscode/
+.idea/
+.cursor/
+
+# Build outputs we re-create inside the container
+.next/
+out/
+node_modules/
+
+# Local env files -- runtime config comes from App Runner env vars,
+# never bake .env.local into the image.
+.env
+.env.local
+.env.*.local
+
+# Documentation -- not part of the runtime bundle
+docs/
+*.md
+README*
+
+# OS junk
+.DS_Store
+Thumbs.db
+
+# Test artefacts
+coverage/
+*.log

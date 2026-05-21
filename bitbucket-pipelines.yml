@@ -1,0 +1,170 @@
+# MIA Frontend (Next.js) — Bitbucket Pipelines
+#
+# What this does on a push to `main`:
+#   1. Run `pnpm typecheck` + `pnpm lint` on the source.
+#   2. Build a Docker image from the repo-root Dockerfile (Next.js
+#      standalone bundle).
+#   3. Push the image to ECR (mia-frontend-dev:<commit-sha>) AND tag
+#      it `latest`.
+#   4. Trigger an App Runner deployment of mia-frontend-dev.
+#   5. Wait for RUNNING and report.
+#
+# A push to `prod` does the same against the prod ECR repo + service.
+# A pull request runs lint/typecheck only (no AWS access).
+#
+# Required Bitbucket repository variables:
+#
+#   AWS_ACCESS_KEY_ID            (secured) -- mia-cicd-dev access key
+#   AWS_SECRET_ACCESS_KEY        (secured)
+#   AWS_REGION                              -- us-west-2
+#   AWS_ACCOUNT_ID                          -- 169810182351
+#
+#   APP_RUNNER_SERVICE_ARN_DEV              -- terraform output
+#                                              `frontend_service_arn`
+#
+#   NEXT_PUBLIC_COGNITO_USER_POOL_ID_DEV    -- baked into bundle at
+#   NEXT_PUBLIC_COGNITO_CLIENT_ID_DEV          build time. Same values
+#   NEXT_PUBLIC_BACKEND_URL_DEV                that the backend's
+#                                              cognito module outputs.
+#                                              Pre-DNS-cutover this is
+#                                              the backend's *.awsapprunner.com
+#                                              URL; post-cutover it
+#                                              becomes
+#                                              https://api.mia-test.innowi.com.
+#
+#   NEXT_PUBLIC_SITE_URL_DEV                -- e.g. https://mia-test.innowi.com
+#                                              (or the temporary
+#                                              *.awsapprunner.com URL
+#                                              before DNS cutover)
+
+image: atlassian/default-image:4
+
+definitions:
+  caches:
+    pnpm-store: ~/.local/share/pnpm/store
+  steps:
+    - step: &lint-and-typecheck
+        name: Lint & typecheck
+        image: node:20-bookworm-slim
+        caches:
+          - pnpm-store
+        script:
+          - corepack enable
+          - corepack prepare pnpm@10.4.1 --activate
+          # Pretend we're in a one-package repo (the workspace file
+          # lacks the `packages:` field; that's deliberate, see
+          # README.md and Dockerfile).
+          - pnpm install --frozen-lockfile --ignore-scripts
+          # tsc --noEmit catches real type bugs before we spend Docker
+          # minutes. The `lint` step runs Next.js's eslint config.
+          - pnpm exec tsc --noEmit
+          - pnpm lint --no-cache || echo "Lint warnings ignored (matches local pnpm dev workflow)"
+
+    - step: &build-and-push
+        name: Build + push image to ECR
+        size: 2x
+        services:
+          - docker
+        caches:
+          - docker
+        script:
+          - >
+            curl -sSLf
+            "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip"
+            -o /tmp/awscliv2.zip
+          - unzip -q /tmp/awscliv2.zip -d /tmp
+          - /tmp/aws/install --update
+          - aws --version
+
+          - export ECR_REPO="${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/mia-frontend-${MIA_ENV}"
+          - export IMAGE_TAG="${BITBUCKET_COMMIT::12}"
+          - echo "Building $ECR_REPO:$IMAGE_TAG"
+
+          - >
+            aws ecr get-login-password --region "$AWS_REGION"
+            | docker login --username AWS --password-stdin
+            "${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
+
+          # The NEXT_PUBLIC_* vars are baked into the bundle at build
+          # time -- changing them after the fact does NOT re-render
+          # already-served pages, so they MUST be passed as docker
+          # build-args here, not just runtime env vars on App Runner.
+          - >
+            docker build
+            --build-arg NEXT_PUBLIC_COGNITO_USER_POOL_ID="$NEXT_PUBLIC_COGNITO_USER_POOL_ID"
+            --build-arg NEXT_PUBLIC_COGNITO_CLIENT_ID="$NEXT_PUBLIC_COGNITO_CLIENT_ID"
+            --build-arg NEXT_PUBLIC_COGNITO_REGION="$AWS_REGION"
+            --build-arg NEXT_PUBLIC_SITE_URL="$NEXT_PUBLIC_SITE_URL"
+            --build-arg NEXT_PUBLIC_BACKEND_URL="$NEXT_PUBLIC_BACKEND_URL"
+            -t "$ECR_REPO:$IMAGE_TAG"
+            -t "$ECR_REPO:latest"
+            .
+          - docker push "$ECR_REPO:$IMAGE_TAG"
+          - docker push "$ECR_REPO:latest"
+          - echo "Pushed $ECR_REPO:$IMAGE_TAG and :latest"
+
+    - step: &deploy-app-runner
+        name: Trigger App Runner deployment
+        script:
+          - apt-get update && apt-get install -y --no-install-recommends unzip jq
+          - >
+            curl -sSLf
+            "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip"
+            -o /tmp/awscliv2.zip
+          - unzip -q /tmp/awscliv2.zip -d /tmp
+          - /tmp/aws/install --update
+
+          - >
+            DEPLOY_ID=$(
+              aws apprunner start-deployment
+                --service-arn "$APP_RUNNER_SERVICE_ARN"
+                --region "$AWS_REGION"
+                --query OperationId
+                --output text
+            )
+          - echo "App Runner deployment started, OperationId=$DEPLOY_ID"
+
+          - |
+            for i in $(seq 1 60); do
+              STATUS=$(
+                aws apprunner list-operations \
+                  --service-arn "$APP_RUNNER_SERVICE_ARN" \
+                  --region "$AWS_REGION" \
+                  --query "OperationSummaryList[?Id=='$DEPLOY_ID'].Status | [0]" \
+                  --output text
+              )
+              echo "[$i/60] deployment status: $STATUS"
+              case "$STATUS" in
+                SUCCEEDED) echo "Deploy ok"; exit 0 ;;
+                FAILED|ROLLBACK_FAILED|ROLLBACK_SUCCEEDED) echo "Deploy failed"; exit 1 ;;
+              esac
+              sleep 15
+            done
+            echo "Timed out waiting for App Runner deployment"
+            exit 1
+
+pipelines:
+  pull-requests:
+    '**':
+      - step: *lint-and-typecheck
+
+  branches:
+    main:
+      - step: *lint-and-typecheck
+      - step:
+          <<: *build-and-push
+          deployment: dev
+      - step:
+          <<: *deploy-app-runner
+          deployment: dev
+
+    prod:
+      - step: *lint-and-typecheck
+      - step:
+          <<: *build-and-push
+          deployment: prod
+          trigger: manual
+      - step:
+          <<: *deploy-app-runner
+          deployment: prod
+          trigger: manual

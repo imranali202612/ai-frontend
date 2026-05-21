@@ -33,6 +33,11 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 
+# Secrets that must never be committed (see backend docs/CHANGE_LOG_2026-05-21-CICD.md)
+.cicd-credentials.txt
+*.credentials.txt
+secrets.local.*
+
 # vercel
 .vercel
 
