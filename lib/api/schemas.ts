@@ -91,6 +91,8 @@ export const DecisionSchema = z.object({
     expires_at: z.string().nullish(),
     expires_in_hours: z.number().nullish(),
     timezone: z.string().nullish(),
+    diagnostic: z.string().nullish(),
+    diagnostic_code: z.string().nullish(),
   }),
   channel: z.object({
     sms_count: numberOrDefault(0),

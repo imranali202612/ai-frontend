@@ -2,7 +2,19 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, Loader2, Mail, MessageSquare, Plus, Users } from "lucide-react";
+import {
+  AlertCircle,
+  ArrowRight,
+  CheckCircle2,
+  ExternalLink,
+  Loader2,
+  Mail,
+  MessageSquare,
+  Plus,
+  Tag,
+  TriangleAlert,
+  Users,
+} from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 
@@ -56,6 +68,28 @@ interface DraftState {
   messageHint: string;
 }
 
+interface ReadinessOrderingUrl {
+  value: string | null;
+  source: "website" | "branch_code" | null;
+  status: "ok" | "missing" | "error";
+  reason: string | null;
+}
+
+interface ReadinessCoupons {
+  count: number;
+  sample: { coupon_id: number; name: string; code: string }[];
+  status: "ok" | "none_active" | "error";
+}
+
+interface ReadinessSnapshot {
+  branch_id: string;
+  branch_name?: string;
+  ordering_url: ReadinessOrderingUrl;
+  online_coupons: ReadinessCoupons;
+  ready_to_launch: boolean;
+  warnings: string[];
+}
+
 /**
  * Optional prefill payload from the dashboard's "Today's Plan" card. All
  * fields are optional and individually nullable so the builder can apply
@@ -70,7 +104,13 @@ export interface CampaignPrefill {
 }
 
 function defaultDraft(branchId: number): DraftState {
-  const couponCode = `MIA${branchId}4H`;
+  // NOTE: As of 2026-05-22 MIA resolves the redeemable coupon code and the
+  // ordering URL at run time from `restaurant_db` (see services/decision_engine/
+  // offer_selector and services/branch_readiness). We no longer seed synthetic
+  // values here — the operator can override copy/items/min-order but the
+  // `couponCode` and `orderLink` fields are now purely informational. Keep them
+  // present in the draft for backwards-compat with the rest of the form code,
+  // but always start empty so they cannot accidentally be sent down the pipe.
   return {
     branchId,
     offerType: "percentage",
@@ -78,9 +118,9 @@ function defaultDraft(branchId: number): DraftState {
     offerDescription: "15% off your next order",
     offerItems: "",
     offerMinOrder: 0,
-    couponCode,
+    couponCode: "",
     couponExpiryHours: 4,
-    orderLink: `https://mia.innowi.com/order/${branchId}?coupon=${couponCode}`,
+    orderLink: "",
     audience: "all_active",
     tone: "friendly",
     channels: ["sms", "email"],
@@ -188,6 +228,39 @@ export function CampaignBuilder({
     };
   }, [initial]);
 
+  // Pre-flight readiness check: confirms the branch has a real ordering
+  // URL and surfaces how many active online-redeemable coupons exist.
+  // Driven off `draft.branchId` so changing the restaurant immediately
+  // re-runs the check.
+  const [readiness, setReadiness] = useState<ReadinessSnapshot | null>(null);
+  const [readinessLoading, setReadinessLoading] = useState(false);
+  const [readinessError, setReadinessError] = useState<string | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    if (!draft.branchId) return;
+    setReadinessLoading(true);
+    setReadinessError(null);
+    fetch(
+      `/api/proxy/branches/${draft.branchId}/campaign-readiness`,
+      { cache: "no-store" },
+    )
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
+      .then((j: ReadinessSnapshot) => {
+        if (cancelled) return;
+        setReadiness(j);
+      })
+      .catch((e) => {
+        if (cancelled) return;
+        setReadinessError(e instanceof Error ? e.message : String(e));
+      })
+      .finally(() => {
+        if (!cancelled) setReadinessLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [draft.branchId]);
+
   const launch = useMutation({
     mutationFn: async (): Promise<LaunchResult> => {
       const ownerConfigPayload = {
@@ -272,11 +345,12 @@ export function CampaignBuilder({
   function changeOfferType(nextType: string) {
     setDraft((prev) => {
       if (nextType === "none") return applyNoOfferDefaults(prev);
-      // Switching FROM "none" back to a real offer — restore a sensible
-      // baseline coupon/link if the operator hadn't filled them in,
-      // otherwise leave the existing values alone.
+      // Switching FROM "none" back to a real offer — restore the offer
+      // description if it was the no-offer placeholder. We no longer
+      // touch `couponCode` / `orderLink` here because MIA resolves both
+      // at run time from restaurant_db.
       const dflt = defaultDraft(prev.branchId);
-      const restored: DraftState = {
+      return {
         ...prev,
         offerType: nextType,
         offerValue: prev.offerValue || dflt.offerValue,
@@ -285,25 +359,14 @@ export function CampaignBuilder({
           !prev.offerDescription
             ? dflt.offerDescription
             : prev.offerDescription,
-        couponCode: prev.couponCode || dflt.couponCode,
-        orderLink: prev.orderLink || dflt.orderLink,
       };
-      return restored;
     });
   }
 
   const isNoOffer = draft.offerType === "none";
 
   function changeBranch(newBranchId: number) {
-    setDraft((prev) => {
-      const prevDefaults = defaultDraft(prev.branchId);
-      const newDefaults = defaultDraft(newBranchId);
-      const couponCode =
-        prev.couponCode === prevDefaults.couponCode ? newDefaults.couponCode : prev.couponCode;
-      const orderLink =
-        prev.orderLink === prevDefaults.orderLink ? newDefaults.orderLink : prev.orderLink;
-      return { ...prev, branchId: newBranchId, couponCode, orderLink };
-    });
+    setDraft((prev) => ({ ...prev, branchId: newBranchId }));
   }
 
   function toggleChannel(channel: string) {
@@ -338,7 +401,14 @@ export function CampaignBuilder({
                 This usually takes 30 to 60 seconds.
               </p>
               <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:max-w-md">
-                <Field label="Coupon" value={draft.couponCode} mono />
+                <Field
+                  label="Coupon"
+                  value={
+                    isNoOffer
+                      ? "Brand-only · no code"
+                      : "Picked from POS at send"
+                  }
+                />
                 <Field label="Expires after" value={formatExpiryWindow(draft.couponExpiryHours)} />
               </div>
               <div className="mt-5 flex flex-wrap gap-2">
@@ -366,9 +436,24 @@ export function CampaignBuilder({
     );
   }
 
+  const readinessUrl = readiness?.ordering_url;
+  const readinessCoupons = readiness?.online_coupons;
+  const launchBlocked = readiness ? !readiness.ready_to_launch : false;
+
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
       <div className="space-y-5">
+        {/* Pre-flight readiness banner — always shown so the operator
+            sees the branch state before configuring anything. Red when
+            URL missing (blocks launch); amber when no online coupons
+            (will send brand-only); green when both healthy. */}
+        <PreflightBanner
+          loading={readinessLoading}
+          error={readinessError}
+          readiness={readiness}
+          isNoOffer={isNoOffer}
+        />
+
         <SectionCard step="Step 1" title="Restaurant" subtitle="Pick the location this campaign is for.">
           <Select value={String(draft.branchId)} onValueChange={(v) => changeBranch(Number(v))}>
             <SelectTrigger>
@@ -468,11 +553,7 @@ export function CampaignBuilder({
                   />
                 </div>
               </div>
-              <div className="grid gap-4 sm:grid-cols-3">
-                <div className="space-y-1.5">
-                  <Label htmlFor="coupon">Coupon code</Label>
-                  <Input id="coupon" value={draft.couponCode} onChange={(e) => update("couponCode", e.target.value)} />
-                </div>
+              <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <Label>Voucher validity</Label>
                   <Select
@@ -492,12 +573,43 @@ export function CampaignBuilder({
                     </SelectContent>
                   </Select>
                   <p className="text-[10px] text-muted-foreground">
-                    Coupon becomes unredeemable after this window from the moment of dispatch.
+                    Communicated to the customer as a limited-time window. MIA
+                    picks an actual coupon from your POS catalog at run time.
                   </p>
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="link">Order link</Label>
-                  <Input id="link" value={draft.orderLink} onChange={(e) => update("orderLink", e.target.value)} />
+                  <Label className="text-muted-foreground">
+                    Coupon code & ordering link
+                  </Label>
+                  <div className="rounded-md border border-border bg-muted/30 px-3 py-2 text-xs leading-relaxed text-muted-foreground">
+                    <p className="mb-1 flex items-center gap-1.5 text-foreground">
+                      <Tag className="size-3.5" /> MIA picks both at run time.
+                    </p>
+                    <p>
+                      Coupon code comes from your POS (
+                      <code className="font-mono text-[11px]">restaurant_db.coupon</code>
+                      ) filtered to online-redeemable codes. Ordering URL is{" "}
+                      {readinessUrl?.value ? (
+                        <a
+                          href={readinessUrl.value}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="break-all text-primary underline-offset-2 hover:underline"
+                        >
+                          {readinessUrl.value}
+                          <ExternalLink className="ml-0.5 inline size-3" />
+                        </a>
+                      ) : (
+                        <Link
+                          href="/studio/settings#branch-profile"
+                          className="text-primary underline-offset-2 hover:underline"
+                        >
+                          not configured — set it in Settings
+                        </Link>
+                      )}
+                      .
+                    </p>
+                  </div>
                 </div>
               </div>
             </>
@@ -623,10 +735,22 @@ export function CampaignBuilder({
           </Alert>
         )}
 
-        <Card className="border-primary/30 bg-primary/5">
+        <Card
+          className={
+            launchBlocked
+              ? "border-red-300 bg-red-50/40"
+              : "border-primary/30 bg-primary/5"
+          }
+        >
           <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-[10px] font-medium uppercase tracking-wider text-primary">Ready to generate</p>
+              <p
+                className={`text-[10px] font-medium uppercase tracking-wider ${
+                  launchBlocked ? "text-red-700" : "text-primary"
+                }`}
+              >
+                {launchBlocked ? "Cannot launch yet" : "Ready to generate"}
+              </p>
               <p className="mt-1 text-base font-semibold">
                 {selectedBranch?.name || "Restaurant"} · {audienceOptions.find((a) => a.id === draft.audience)?.label} ·{" "}
                 {toneOptions.find((t) => t.id === draft.tone)?.label}
@@ -635,16 +759,27 @@ export function CampaignBuilder({
                 {draft.channels.map((c) => c.toUpperCase()).join(" + ")} ·{" "}
                 {isNoOffer
                   ? "No coupon · No order link · Brand presence"
-                  : `Coupon ${draft.couponCode} · ${formatExpiryWindow(draft.couponExpiryHours)}`}
+                  : readinessCoupons && readinessCoupons.count > 0
+                  ? `MIA picks code from POS · ${formatExpiryWindow(draft.couponExpiryHours)}`
+                  : "No active POS coupons · brand-only message"}
               </p>
             </div>
             <Button
               size="lg"
-              disabled={launch.isPending || !draft.offerDescription.trim() || draft.channels.length === 0}
+              disabled={
+                launch.isPending ||
+                !draft.offerDescription.trim() ||
+                draft.channels.length === 0 ||
+                launchBlocked
+              }
               onClick={() => launch.mutate()}
             >
               {launch.isPending && <Loader2 className="mr-2 size-4 animate-spin" />}
-              {launch.isPending ? "Generating..." : "Generate AI Preview"}
+              {launch.isPending
+                ? "Generating..."
+                : launchBlocked
+                ? "Fix setup to launch"
+                : "Generate AI Preview"}
             </Button>
           </CardContent>
         </Card>
@@ -667,10 +802,23 @@ export function CampaignBuilder({
             ) : (
               <PreviewRow
                 label="Coupon"
-                value={`${draft.couponCode || "—"} · ${formatExpiryWindow(draft.couponExpiryHours)}`}
-                mono
+                value={
+                  readinessCoupons && readinessCoupons.count > 0
+                    ? `MIA picks from ${readinessCoupons.count} POS coupon${
+                        readinessCoupons.count === 1 ? "" : "s"
+                      }`
+                    : "No active POS coupons"
+                }
               />
             )}
+            <PreviewRow
+              label="Ordering URL"
+              value={
+                readinessUrl?.value
+                  ? readinessUrl.value
+                  : "Not configured"
+              }
+            />
             <PreviewRow label="Audience" value={audienceOptions.find((a) => a.id === draft.audience)?.label || "—"} />
             <PreviewRow label="Tone" value={toneOptions.find((t) => t.id === draft.tone)?.label || "—"} />
             <PreviewRow label="Channels" value={draft.channels.map((c) => c.toUpperCase()).join(" + ") || "—"} />
@@ -681,15 +829,14 @@ export function CampaignBuilder({
             MIA writes a warm, brand-only SMS and email built around{" "}
             <span className="font-medium text-foreground">{draft.offerDescription || "your theme"}</span>.{" "}
             <span className="font-medium text-foreground">No coupon, no order link, no expiry urgency.</span>{" "}
-            Best for anniversary notes, new-menu teasers, or "we miss you" pulses.
+            Best for anniversary notes, new-menu teasers, or &quot;we miss you&quot; pulses.
           </p>
         ) : (
           <p className="text-xs text-muted-foreground">
             MIA generates SMS and email variants around{" "}
-            <span className="font-medium text-foreground">{draft.offerDescription || "your offer"}</span>, attaches the order link,
-            includes coupon{" "}
-            <span className="font-mono text-[11px]">{draft.couponCode || "code"}</span>, and frames it as a{" "}
-            {formatExpiryWindow(draft.couponExpiryHours)} limited-time offer.
+            <span className="font-medium text-foreground">{draft.offerDescription || "your offer"}</span>,
+            picks a real online-redeemable coupon from your POS, attaches your ordering URL with UTM tags,
+            and frames it as a {formatExpiryWindow(draft.couponExpiryHours)} limited-time offer.
           </p>
         )}
       </aside>
@@ -762,4 +909,107 @@ function audienceCopy(a: Audience): string {
     default:
       return "Target active customers who are likely to order again.";
   }
+}
+
+function PreflightBanner({
+  loading,
+  error,
+  readiness,
+  isNoOffer,
+}: {
+  loading: boolean;
+  error: string | null;
+  readiness: ReadinessSnapshot | null;
+  isNoOffer: boolean;
+}) {
+  if (loading && !readiness) {
+    return (
+      <Alert className="border-muted bg-muted/40">
+        <Loader2 className="size-4 animate-spin text-muted-foreground" />
+        <AlertTitle>Checking your branch...</AlertTitle>
+        <AlertDescription>
+          Looking up the ordering URL and online coupons configured in your POS.
+        </AlertDescription>
+      </Alert>
+    );
+  }
+
+  if (error || !readiness) {
+    return (
+      <Alert className="border-amber-300 bg-amber-50">
+        <TriangleAlert className="size-4 text-amber-700" />
+        <AlertTitle className="text-amber-900">
+          Could not check branch readiness
+        </AlertTitle>
+        <AlertDescription className="text-amber-900/80">
+          {error ||
+            "MIA could not verify your branch right now. Try refreshing in a moment."}
+        </AlertDescription>
+      </Alert>
+    );
+  }
+
+  const url = readiness.ordering_url;
+  const coupons = readiness.online_coupons;
+
+  if (url.status !== "ok") {
+    // Hard block — no ordering URL means we'd ship a dead link.
+    return (
+      <Alert variant="destructive">
+        <AlertCircle className="size-4" />
+        <AlertTitle>Cannot launch — ordering URL is missing</AlertTitle>
+        <AlertDescription>
+          {url.reason ||
+            "Set branch.website or branch.branch_code in your POS, then come back."}
+          {" "}
+          <Link
+            href="/studio/settings#branch-profile"
+            className="font-medium underline underline-offset-2"
+          >
+            Open Branch Profile
+          </Link>
+        </AlertDescription>
+      </Alert>
+    );
+  }
+
+  if (!isNoOffer && coupons.count === 0) {
+    // Soft warning — campaign will still launch but as brand-only.
+    return (
+      <Alert className="border-amber-300 bg-amber-50">
+        <TriangleAlert className="size-4 text-amber-700" />
+        <AlertTitle className="text-amber-900">
+          Heads up — no active POS coupons
+        </AlertTitle>
+        <AlertDescription className="text-amber-900/80">
+          MIA can still send this campaign, but{" "}
+          <span className="font-medium">without a discount code</span> (a
+          warm brand message instead). To send an offer, create a coupon in
+          your POS with online redemption enabled, then refresh.
+        </AlertDescription>
+      </Alert>
+    );
+  }
+
+  // Healthy — quietly green so the operator's eye isn't drawn here.
+  return (
+    <Alert className="border-emerald-200 bg-emerald-50">
+      <CheckCircle2 className="size-4 text-emerald-700" />
+      <AlertTitle className="text-emerald-900">Branch ready</AlertTitle>
+      <AlertDescription className="text-emerald-900/80">
+        Ordering link{" "}
+        <a
+          href={url.value || "#"}
+          target="_blank"
+          rel="noreferrer"
+          className="font-medium underline underline-offset-2"
+        >
+          {url.value}
+        </a>{" "}
+        ·{" "}
+        {coupons.count} active POS coupon{coupons.count === 1 ? "" : "s"}.
+        MIA will pick one automatically at send time.
+      </AlertDescription>
+    </Alert>
+  );
 }

@@ -2,9 +2,20 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Copy, Loader2, Mail, MessageSquare, Send, ShieldCheck, X } from "lucide-react";
+import {
+  Check,
+  Copy,
+  Loader2,
+  Mail,
+  MessageSquare,
+  Send,
+  ShieldCheck,
+  TriangleAlert,
+  X,
+} from "lucide-react";
 import { toast } from "sonner";
 
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -112,6 +123,11 @@ export function CampaignReview({ decision, campaign }: { decision: Decision; cam
     }
   }
 
+  const offerDiagnostic = decision.offer?.diagnostic || "";
+  const offerDiagnosticCode = decision.offer?.diagnostic_code || "";
+  const actualCouponCode = (decision.offer?.coupon_code || "").trim();
+  const actualOrderLink = (decision.offer?.order_link || "").trim();
+
   return (
     <div className="space-y-6">
       <Card>
@@ -146,6 +162,28 @@ export function CampaignReview({ decision, campaign }: { decision: Decision; cam
         </CardContent>
       </Card>
 
+      {offerDiagnostic && (
+        <Alert className="border-amber-300 bg-amber-50">
+          <TriangleAlert className="size-4 text-amber-700" />
+          <AlertTitle className="text-amber-900">
+            {offerDiagnosticCode === "no_active_online_coupons"
+              ? "No active online coupons — shipping as brand-only"
+              : offerDiagnosticCode === "no_qualifying_offer"
+                ? "No qualifying offer matched — shipping as brand-only"
+                : "Heads up about this campaign's offer"}
+          </AlertTitle>
+          <AlertDescription className="text-amber-900/80">
+            {offerDiagnostic}{" "}
+            {offerDiagnosticCode && (
+              <>
+                Add an online-redeemable coupon in your POS to enable
+                offer-driven campaigns next time.
+              </>
+            )}
+          </AlertDescription>
+        </Alert>
+      )}
+
       <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
         <div className="space-y-4">
           <Card>
@@ -154,16 +192,25 @@ export function CampaignReview({ decision, campaign }: { decision: Decision; cam
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
               <Reason title="Offer" text={decision.offer?.description || "General invitation"} />
-              <Reason title="Order link" text={campaign.orderLink || "Not attached"} />
               <Reason
-                title="Coupon window"
+                title="Order link"
+                text={actualOrderLink || campaign.orderLink || "Not attached"}
+              />
+              <Reason
+                title="Coupon"
                 text={
-                  campaign.couponExpiresAt
-                    ? `${campaign.couponCode || ""} expires ${formatRestaurantDateTime(
-                        campaign.couponExpiresAt,
-                        campaign.branchTimezone,
-                      )}`
-                    : "No coupon expiry attached"
+                  actualCouponCode
+                    ? `${actualCouponCode}${
+                        campaign.couponExpiresAt
+                          ? ` · expires ${formatRestaurantDateTime(
+                              campaign.couponExpiresAt,
+                              campaign.branchTimezone,
+                            )}`
+                          : ""
+                      }`
+                    : offerDiagnosticCode
+                      ? "No POS coupon attached — brand-only message"
+                      : "No coupon attached"
                 }
               />
               <Reason

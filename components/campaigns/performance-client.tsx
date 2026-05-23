@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Activity,
@@ -9,8 +9,10 @@ import {
   CheckCircle2,
   Clock,
   Crown,
+  DollarSign,
   Filter,
   Heart,
+  Loader2,
   Mail,
   MessageSquare,
   ShieldAlert,
@@ -18,6 +20,7 @@ import {
   Sparkles,
   TrendingDown,
   TrendingUp,
+  TriangleAlert,
   Users,
   X,
 } from "lucide-react";
@@ -108,8 +111,27 @@ const TONE_CHIP: Record<"good" | "neutral" | "warn" | "bad", string> = {
   bad: "bg-destructive/10 text-destructive border-destructive/25",
 };
 
+interface AttributionTotals {
+  campaigns: number;
+  orders: number;
+  gross_revenue: number;
+  net_revenue: number;
+  unique_customers: number;
+}
+
+interface AttributionSummary {
+  branch_id: string;
+  window_days: number;
+  totals: AttributionTotals;
+  by_method: Record<string, { orders: number; net_revenue: number }>;
+  last_attribution_run_at: string | null;
+  empty: boolean;
+  empty_reason: string | null;
+}
+
 interface PerformanceClientProps {
   campaigns: BusinessCampaign[];
+  branchId: string | null;
   branchName: string;
   branchTimezone: string;
   /**
@@ -120,7 +142,7 @@ interface PerformanceClientProps {
   performance: BranchPerformance | null;
 }
 
-export function PerformanceClient({ campaigns, branchName, branchTimezone, performance }: PerformanceClientProps) {
+export function PerformanceClient({ campaigns, branchId, branchName, branchTimezone, performance }: PerformanceClientProps) {
   const [range, setRange] = useState<RangeKey>("30d");
   const [statusFilter, setStatusFilter] = useState<BusinessCampaignStatus | "all">("all");
   // Per-trigger filter — operators ask "show me only birthday campaigns" /
@@ -170,6 +192,8 @@ export function PerformanceClient({ campaigns, branchName, branchTimezone, perfo
     <div className="space-y-6">
       <LiveEngagementCard performance={performance} />
 
+      {branchId && <MiaAttributedRevenueCard branchId={branchId} days={30} />}
+
       <FilterBar
         range={range}
         statusFilter={statusFilter}
@@ -200,6 +224,178 @@ export function PerformanceClient({ campaigns, branchName, branchTimezone, perfo
         branchName={branchName}
         branchTimezone={branchTimezone}
       />
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// MIA-attributed revenue card — backed by mia-campaign-outcomes DDB which the
+// attribution Lambda populates every 30 min. Separate from LiveEngagementCard
+// (delivery / opens / clicks) because attribution is a downstream pipeline.
+// ---------------------------------------------------------------------------
+
+function MiaAttributedRevenueCard({
+  branchId,
+  days,
+}: {
+  branchId: string;
+  days: number;
+}) {
+  const [data, setData] = useState<AttributionSummary | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+    fetch(
+      `/api/proxy/branches/${encodeURIComponent(branchId)}/attribution-summary?days=${days}`,
+      { cache: "no-store" },
+    )
+      .then((r) =>
+        r.ok ? (r.json() as Promise<AttributionSummary>) : Promise.reject(new Error(`HTTP ${r.status}`)),
+      )
+      .then((j) => {
+        if (cancelled) return;
+        setData(j);
+      })
+      .catch((e: unknown) => {
+        if (cancelled) return;
+        setError(e instanceof Error ? e.message : String(e));
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [branchId, days]);
+
+  return (
+    <Card>
+      <CardHeader className="flex flex-row items-center justify-between gap-2 pb-3 space-y-0">
+        <div>
+          <CardTitle className="flex items-center gap-2 text-sm">
+            <DollarSign className="size-4 text-emerald-600" />
+            Revenue attributed to MIA
+          </CardTitle>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Last {days} days · Joins POS orders to MIA campaigns via
+            <code className="mx-1 rounded bg-muted px-1 py-0.5 text-[10px]">coupon_id</code>
+            and inbound UTM tracking.
+          </p>
+        </div>
+        {data?.last_attribution_run_at && (
+          <Badge variant="outline" className="font-mono text-[11px]">
+            Last run · {new Date(data.last_attribution_run_at).toLocaleString()}
+          </Badge>
+        )}
+      </CardHeader>
+      <CardContent>
+        {loading && (
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Loader2 className="size-4 animate-spin" /> Loading attributed
+            revenue...
+          </div>
+        )}
+        {error && !loading && (
+          <div className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+            <TriangleAlert className="mt-0.5 size-4 text-amber-700" />
+            <div>
+              <p className="font-medium">Couldn&apos;t load attribution data</p>
+              <p className="text-xs text-amber-900/80">{error}</p>
+            </div>
+          </div>
+        )}
+        {data && !loading && data.empty && (
+          <div className="rounded-md border border-dashed border-border bg-muted/30 p-5 text-center text-sm">
+            <DollarSign className="mx-auto mb-2 size-6 text-muted-foreground/40" />
+            <p className="font-medium">No attributed revenue yet</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {data.empty_reason}
+            </p>
+          </div>
+        )}
+        {data && !loading && !data.empty && (
+          <div className="grid gap-3 sm:grid-cols-4">
+            <AttribTile
+              label="Orders"
+              value={formatNumber(data.totals.orders)}
+              accent="emerald"
+            />
+            <AttribTile
+              label="Gross revenue"
+              value={formatCurrency(data.totals.gross_revenue)}
+              accent="emerald"
+            />
+            <AttribTile
+              label="Net revenue"
+              value={formatCurrency(data.totals.net_revenue)}
+              accent="emerald"
+              emphasised
+            />
+            <AttribTile
+              label="Unique customers"
+              value={formatNumber(data.totals.unique_customers)}
+            />
+            <div className="sm:col-span-4">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                <span className="font-medium uppercase tracking-wider text-foreground/70">
+                  Attribution breakdown:
+                </span>
+                {Object.entries(data.by_method).map(([method, m]) => (
+                  <Badge key={method} variant="outline" className="font-mono text-[11px]">
+                    {method === "coupon_id_join"
+                      ? "By coupon"
+                      : method === "referral_code_join"
+                        ? "By UTM / referral"
+                        : method}
+                    {" · "}
+                    {m.orders} orders · {formatCurrency(m.net_revenue)}
+                  </Badge>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function AttribTile({
+  label,
+  value,
+  accent,
+  emphasised,
+}: {
+  label: string;
+  value: string;
+  accent?: "emerald";
+  emphasised?: boolean;
+}) {
+  return (
+    <div
+      className={cn(
+        "rounded-md border p-3",
+        accent === "emerald"
+          ? "border-emerald-200 bg-emerald-50/60"
+          : "border-border bg-background/60",
+        emphasised && "ring-2 ring-emerald-300/60",
+      )}
+    >
+      <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+        {label}
+      </p>
+      <p
+        className={cn(
+          "mt-1 text-xl font-semibold tabular-nums",
+          accent === "emerald" && "text-emerald-700",
+        )}
+      >
+        {value}
+      </p>
     </div>
   );
 }

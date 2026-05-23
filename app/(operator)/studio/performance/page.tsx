@@ -45,6 +45,7 @@ export default async function PerformancePage() {
       />
       <PerformanceClient
         campaigns={workspace.campaigns}
+        branchId={user.branchId || null}
         branchName={branchName}
         branchTimezone={branchTimezone}
         performance={performance}
