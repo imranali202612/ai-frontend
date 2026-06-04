@@ -1,4 +1,7 @@
 # MIA Frontend (Next.js) — Bitbucket Pipelines
+# 2026-06-05: first end-to-end CI/CD validation run (Ubaid + Sajid) — repo
+# variables + dev deployment configured in Bitbucket; this push to main
+# exercises typecheck -> build -> push ECR -> App Runner deploy on mia-frontend-dev.
 #
 # What this does on a push to `main`:
 #   1. Run `pnpm typecheck` + `pnpm lint` on the source.
