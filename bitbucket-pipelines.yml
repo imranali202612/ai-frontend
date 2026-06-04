@@ -63,14 +63,22 @@ definitions:
           - pnpm exec tsc --noEmit
           - pnpm lint --no-cache || echo "Lint warnings ignored (matches local pnpm dev workflow)"
 
-    - step: &build-and-push
-        name: Build + push image to ECR
+    # Build + push + deploy in ONE step. Bitbucket only allows a given
+    # deployment environment (`dev`/`prod`) to appear on a SINGLE step per
+    # pipeline — splitting build and deploy into two `deployment:` steps is
+    # a config error. Merging keeps the environment reference unique AND
+    # gives this one step access to every dev-scoped variable: the
+    # NEXT_PUBLIC_* build-args (baked into the bundle) AND
+    # APP_RUNNER_SERVICE_ARN (for the rollout).
+    - step: &build-push-deploy
+        name: Build, push & deploy to App Runner
         size: 2x
         services:
           - docker
         caches:
           - docker
         script:
+          - apt-get update && apt-get install -y --no-install-recommends unzip
           - >
             curl -sSLf
             "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip"
@@ -106,17 +114,7 @@ definitions:
           - docker push "$ECR_REPO:latest"
           - echo "Pushed $ECR_REPO:$IMAGE_TAG and :latest"
 
-    - step: &deploy-app-runner
-        name: Trigger App Runner deployment
-        script:
-          - apt-get update && apt-get install -y --no-install-recommends unzip jq
-          - >
-            curl -sSLf
-            "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip"
-            -o /tmp/awscliv2.zip
-          - unzip -q /tmp/awscliv2.zip -d /tmp
-          - /tmp/aws/install --update
-
+          # Trigger the App Runner rollout of the freshly-pushed image.
           - >
             DEPLOY_ID=$(
               aws apprunner start-deployment
@@ -155,19 +153,12 @@ pipelines:
     main:
       - step: *lint-and-typecheck
       - step:
-          <<: *build-and-push
-          deployment: dev
-      - step:
-          <<: *deploy-app-runner
+          <<: *build-push-deploy
           deployment: dev
 
     prod:
       - step: *lint-and-typecheck
       - step:
-          <<: *build-and-push
-          deployment: prod
-          trigger: manual
-      - step:
-          <<: *deploy-app-runner
+          <<: *build-push-deploy
           deployment: prod
           trigger: manual
