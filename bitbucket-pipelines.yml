@@ -54,13 +54,15 @@ definitions:
         script:
           - corepack enable
           - corepack prepare pnpm@10.4.1 --activate
-          # --ignore-workspace: the repo ships a pnpm-workspace.yaml that
-          # has no `packages:` field (deliberate — see README/Dockerfile).
-          # Without this flag pnpm treats the repo as a workspace and
-          # errors "packages field missing or empty". The Dockerfile
-          # sidesteps this by not copying the file; here we tell pnpm to
-          # ignore it so we can install + typecheck in-place.
-          - pnpm install --frozen-lockfile --ignore-scripts --ignore-workspace
+          # The repo ships a pnpm-workspace.yaml with no `packages:` field
+          # (deliberate — see README/Dockerfile). pnpm treats the repo as a
+          # workspace and errors "packages field missing or empty" on
+          # install, exec AND lint. --ignore-workspace only covers some
+          # subcommands, so we simply remove the file for CI (the checkout
+          # is ephemeral; the Dockerfile already omits it). This makes
+          # every subsequent pnpm command behave like a single package.
+          - rm -f pnpm-workspace.yaml
+          - pnpm install --frozen-lockfile --ignore-scripts
           # tsc --noEmit catches real type bugs before we spend Docker
           # minutes. The `lint` step runs Next.js's eslint config.
           - pnpm exec tsc --noEmit
