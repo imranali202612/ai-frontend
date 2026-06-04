@@ -70,8 +70,8 @@ interface DraftState {
 
 interface ReadinessOrderingUrl {
   value: string | null;
-  source: "website" | "branch_code" | null;
-  status: "ok" | "missing" | "error";
+  source: "online_order_prop" | null;
+  status: "ok" | "missing" | "disabled" | "error";
   reason: string | null;
 }
 
@@ -953,14 +953,18 @@ function PreflightBanner({
   const coupons = readiness.online_coupons;
 
   if (url.status !== "ok") {
-    // Hard block — no ordering URL means we'd ship a dead link.
+    // Hard block — no usable ordering URL means we'd ship a dead link.
+    const title =
+      url.status === "disabled"
+        ? "Cannot launch — online ordering is turned off"
+        : "Cannot launch — no online ordering URL";
     return (
       <Alert variant="destructive">
         <AlertCircle className="size-4" />
-        <AlertTitle>Cannot launch — ordering URL is missing</AlertTitle>
+        <AlertTitle>{title}</AlertTitle>
         <AlertDescription>
           {url.reason ||
-            "Set branch.website or branch.branch_code in your POS, then come back."}
+            "This branch has no active online ordering URL set up in the POS."}
           {" "}
           <Link
             href="/studio/settings#branch-profile"

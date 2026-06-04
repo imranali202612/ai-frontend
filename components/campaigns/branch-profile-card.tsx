@@ -25,8 +25,8 @@ import {
 
 interface OrderingUrl {
   value: string | null;
-  source: "website" | "branch_code" | null;
-  status: "ok" | "missing" | "error";
+  source: "online_order_prop" | null;
+  status: "ok" | "missing" | "disabled" | "error";
   reason: string | null;
 }
 
@@ -59,7 +59,7 @@ interface Readiness {
  * this branch today:
  *
  *  - Ordering URL row: green check + URL, OR red `Action required`
- *    with the reason from `branch.website` / `branch.branch_code`.
+ *    with the reason from `online_order_prop` (URL + accept_online_order).
  *  - Active online coupons row: green count + sample names, OR amber
  *    "no active coupons" with a hint about what happens if launched
  *    anyway (brand-only message).
@@ -195,7 +195,7 @@ export function BranchProfileCard({ branchId }: { branchId: string | number }) {
                     className="border-emerald-200 bg-emerald-50 text-emerald-800"
                   >
                     <CheckCircle2 className="mr-1 h-3 w-3" />
-                    {url.source === "website" ? "POS website" : "branch_code"}
+                    Online ordering on
                   </Badge>
                 ) : url?.status === "error" ? (
                   <Badge
@@ -205,6 +205,11 @@ export function BranchProfileCard({ branchId }: { branchId: string | number }) {
                     <TriangleAlert className="mr-1 h-3 w-3" />
                     Check failed
                   </Badge>
+                ) : url?.status === "disabled" ? (
+                  <Badge variant="destructive">
+                    <AlertCircle className="mr-1 h-3 w-3" />
+                    Ordering off
+                  </Badge>
                 ) : (
                   <Badge variant="destructive">
                     <AlertCircle className="mr-1 h-3 w-3" />
@@ -212,16 +217,13 @@ export function BranchProfileCard({ branchId }: { branchId: string | number }) {
                   </Badge>
                 )}
               </div>
-              {url?.status === "missing" && (
+              {(url?.status === "missing" || url?.status === "disabled") && (
                 <Alert variant="destructive" className="mt-3">
                   <AlertCircle className="h-4 w-4" />
                   <AlertTitle>MIA cannot launch campaigns for this branch</AlertTitle>
                   <AlertDescription>
-                    Set <code>branch.website</code> (your full online ordering
-                    URL) <em>or</em> <code>branch.branch_code</code> (we'll
-                    derive{" "}
-                    <code>https://online-ordering.innowi.com/branch/&lt;code&gt;</code>{" "}
-                    automatically) in your POS, then come back and tap Refresh.
+                    {url?.reason ||
+                      "This branch has no active online ordering URL. Set up online ordering in the POS, then tap Refresh."}
                   </AlertDescription>
                 </Alert>
               )}
