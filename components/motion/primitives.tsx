@@ -4,6 +4,7 @@ import { type ReactNode, useRef } from "react";
 import {
   motion,
   useInView,
+  useReducedMotion,
   type HTMLMotionProps,
   type Variants,
 } from "framer-motion";
@@ -44,13 +45,15 @@ export function MotionInView({
 }: MotionInViewProps) {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once, amount });
+  const reduce = useReducedMotion();
 
   return (
     <motion.div
       ref={ref}
       initial="hidden"
       animate={inView ? "visible" : "hidden"}
-      variants={variant === "fadeIn" ? fadeIn : fadeUp}
+      // Reduced-motion users get an opacity-only reveal (no transform).
+      variants={reduce || variant === "fadeIn" ? fadeIn : fadeUp}
       className={className}
       {...props}
     >
@@ -91,8 +94,9 @@ export function MotionItem({
   children: ReactNode;
   className?: string;
 }) {
+  const reduce = useReducedMotion();
   return (
-    <motion.div variants={fadeUp} className={className}>
+    <motion.div variants={reduce ? fadeIn : fadeUp} className={className}>
       {children}
     </motion.div>
   );
@@ -105,6 +109,10 @@ export function MotionFloat({
   children: ReactNode;
   className?: string;
 }) {
+  const reduce = useReducedMotion();
+  if (reduce) {
+    return <div className={cn(className)}>{children}</div>;
+  }
   return (
     <motion.div
       className={cn(className)}

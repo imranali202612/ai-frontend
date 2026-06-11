@@ -15,7 +15,12 @@ import {
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  InvestorCard,
+  InvestorCardContent,
+  InvestorCardHeader,
+  InvestorCardTitle,
+} from "@/components/ui/investor-card";
 import { CountUp } from "@/components/ui/count-up";
 import {
   Select,
@@ -120,24 +125,24 @@ export function CampaignCompareClient({
 
   if (sorted.length < 2) {
     return (
-      <Card>
-        <CardContent className="py-12 text-center text-sm text-muted-foreground">
+      <InvestorCard>
+        <InvestorCardContent className="py-12 text-center text-sm text-muted-foreground">
           You need at least 2 campaigns to compare. Generate one or two more from the
           <span className="px-1 font-mono">Create campaign</span> page and they&apos;ll show up here.
-        </CardContent>
-      </Card>
+        </InvestorCardContent>
+      </InvestorCard>
     );
   }
 
   return (
     <div className="space-y-6">
-      <Card>
-        <CardHeader className="flex flex-col gap-3 border-b border-border/60 pb-4 sm:flex-row sm:items-end sm:justify-between">
+      <InvestorCard>
+        <InvestorCardHeader className="flex flex-col gap-3 border-b border-border/60 pb-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <CardTitle className="flex items-center gap-2 text-base font-semibold">
+            <InvestorCardTitle className="flex items-center gap-2 text-base font-semibold">
               <GitCompare className="size-4 text-primary" />
               Compare two campaigns
-            </CardTitle>
+            </InvestorCardTitle>
             <p className="mt-1 text-xs text-muted-foreground">
               Pick any two campaigns to see audience overlap, ROI delta, and click + order rates side-by-side.
             </p>
@@ -159,24 +164,24 @@ export function CampaignCompareClient({
               branchTimezone={branchTimezone}
             />
           </div>
-        </CardHeader>
-      </Card>
+        </InvestorCardHeader>
+      </InvestorCard>
 
       {loading && (
-        <Card>
-          <CardContent className="flex items-center gap-2 p-5 text-sm text-muted-foreground">
+        <InvestorCard>
+          <InvestorCardContent className="flex items-center gap-2 p-5 text-sm text-muted-foreground">
             <Loader2 className="size-4 animate-spin" />
             Computing the diff…
-          </CardContent>
-        </Card>
+          </InvestorCardContent>
+        </InvestorCard>
       )}
 
       {error && (
-        <Card>
-          <CardContent className="p-5 text-sm text-destructive">
+        <InvestorCard>
+          <InvestorCardContent className="p-5 text-sm text-destructive">
             Compare failed: {error}
-          </CardContent>
-        </Card>
+          </InvestorCardContent>
+        </InvestorCard>
       )}
 
       {!loading && !error && data && (
@@ -220,14 +225,14 @@ export function CampaignCompareClient({
             />
           </div>
 
-          <Card className="overflow-hidden">
-            <CardHeader className="border-b border-border/60 pb-3">
-              <CardTitle className="flex items-center gap-2 text-sm font-semibold">
+          <InvestorCard className="overflow-hidden">
+            <InvestorCardHeader className="border-b border-border/60 pb-3">
+              <InvestorCardTitle className="flex items-center gap-2 text-sm font-semibold">
                 <Sparkles className="size-4 text-primary" />
                 Audience overlap
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="grid gap-3 p-4 sm:grid-cols-3">
+              </InvestorCardTitle>
+            </InvestorCardHeader>
+            <InvestorCardContent className="grid gap-3 p-4 sm:grid-cols-3">
               <OverlapTile
                 label="In both campaigns"
                 count={data.overlap.count}
@@ -246,8 +251,8 @@ export function CampaignCompareClient({
                 tone="emerald"
                 hint="Targeted by B but not A."
               />
-            </CardContent>
-          </Card>
+            </InvestorCardContent>
+          </InvestorCard>
 
           <div className="grid gap-4 lg:grid-cols-2">
             <DecisionCard summary={data.a} label="Campaign A" branchTimezone={branchTimezone} />
@@ -321,8 +326,8 @@ function DeltaTile({
     slate: "border-border bg-muted/40 text-muted-foreground",
   };
   return (
-    <Card className="overflow-hidden">
-      <CardContent className="space-y-3 p-4">
+    <InvestorCard hover className="overflow-hidden">
+      <InvestorCardContent className="space-y-3 p-4">
         <div className="flex items-center justify-between text-xs">
           <span className="inline-flex items-center gap-1.5 font-medium uppercase tracking-wider text-muted-foreground">
             <span className="grid size-6 place-items-center rounded-md bg-primary/10 text-primary">{icon}</span>
@@ -349,8 +354,8 @@ function DeltaTile({
             {subB && <p className="mt-0.5 text-[10px] text-muted-foreground">{subB}</p>}
           </div>
         </div>
-      </CardContent>
-    </Card>
+      </InvestorCardContent>
+    </InvestorCard>
   );
 }
 
@@ -391,22 +396,22 @@ function DecisionCard({
   branchTimezone: string;
 }) {
   return (
-    <Card>
-      <CardHeader className="border-b border-border/60 pb-3">
-        <CardTitle className="flex items-center justify-between gap-2 text-sm font-semibold">
+    <InvestorCard>
+      <InvestorCardHeader className="border-b border-border/60 pb-3">
+        <InvestorCardTitle className="flex items-center justify-between gap-2 text-sm font-semibold">
           <span>{label}</span>
           <Badge variant="outline" className="font-mono text-[10px]">{summary.decision_id.slice(0, 16)}…</Badge>
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-2 text-sm">
+        </InvestorCardTitle>
+      </InvestorCardHeader>
+      <InvestorCardContent className="space-y-2 text-sm">
         <Row label="Trigger" value={summary.trigger_type || "—"} />
         <Row label="Created" value={formatRestaurantDateTime(summary.created_at, branchTimezone)} />
         <Row label="Offer" value={summary.offer_description || "—"} />
         <Row label="Coupon" value={summary.coupon_code || "—"} mono />
         <Row label="SMS opt-in" value={summary.sms_opt_in_count.toLocaleString()} />
         <Row label="Email opt-in" value={summary.email_opt_in_count.toLocaleString()} />
-      </CardContent>
-    </Card>
+      </InvestorCardContent>
+    </InvestorCard>
   );
 }
 
