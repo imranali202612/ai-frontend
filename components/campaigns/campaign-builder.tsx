@@ -202,6 +202,50 @@ function applyPrefill(draft: DraftState, prefill: CampaignPrefill | null | undef
   };
 }
 
+// ---------------------------------------------------------------------------
+// Coupon → offer derivation. Once the operator picks a POS coupon, the coupon
+// IS the offer: discount, value, min order, and expiry all come from it. We
+// derive these so no field on the page can contradict the real coupon/code.
+// ---------------------------------------------------------------------------
+function deriveOfferType(c: CouponCatalogItem): string {
+  if (c.is_bogo) return "bogo";
+  const type = (c.type || "").toUpperCase();
+  if (type === "PERCENTAGE") return "percentage";
+  if (type === "AMOUNT") return "fixed_amount";
+  return "custom";
+}
+
+function deriveOfferText(c: CouponCatalogItem): string {
+  if (c.is_bogo) return "Buy one get one free";
+  const type = (c.type || "").toUpperCase();
+  const rate = c.rate ?? 0;
+  if (type === "PERCENTAGE" && rate) return `${rate}% off your next order`;
+  if (type === "AMOUNT" && rate) return `$${rate} off your next order`;
+  return c.name || "Special offer";
+}
+
+function couponDiscountLabel(c: CouponCatalogItem): string {
+  if (c.is_bogo) return "Buy one get one";
+  const type = (c.type || "").toUpperCase();
+  const rate = c.rate ?? 0;
+  if (type === "PERCENTAGE" && rate) return `${rate}% off`;
+  if (type === "AMOUNT" && rate) return `$${rate} off`;
+  return c.name || "Discount";
+}
+
+function couponHasOwnExpiry(c: CouponCatalogItem | null | undefined): boolean {
+  return !!c && typeof c.expiry_date_ms === "number" && c.expiry_date_ms > 0;
+}
+
+function formatCouponExpiry(ms?: number | null): string {
+  if (!ms || ms <= 0) return "No expiry";
+  try {
+    return new Date(ms).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+  } catch {
+    return "No expiry";
+  }
+}
+
 interface LaunchResult {
   name: string;
   decisionId: string;
@@ -432,11 +476,28 @@ export function CampaignBuilder({
   }
 
   function selectCoupon(coupon: CouponCatalogItem) {
+    // The coupon defines the offer. Auto-derive type/value/min-order and the
+    // customer-facing text so copy can never contradict the code. The operator
+    // can still refine the wording afterward (discount stays locked).
     setDraft((prev) => ({
       ...prev,
       couponId: coupon.coupon_id,
       couponCode: coupon.code,
+      offerType: deriveOfferType(coupon),
+      offerValue: coupon.rate ?? prev.offerValue,
+      offerMinOrder: coupon.min_order_limit ?? 0,
+      offerDescription: deriveOfferText(coupon),
     }));
+  }
+
+  function setOfferMode(mode: "coupon" | "brand") {
+    if (mode === "brand") {
+      changeOfferType("none");
+    } else {
+      // Re-enter coupon mode. Offer fields get derived when a coupon is picked;
+      // launch is blocked until then, so a neutral type is fine here.
+      changeOfferType("percentage");
+    }
   }
 
   function toggleChannel(channel: string) {
@@ -479,7 +540,20 @@ export function CampaignBuilder({
                       : draft.couponCode || "Picked from POS at send"
                   }
                 />
-                <Field label="Expires after" value={formatExpiryWindow(draft.couponExpiryHours)} />
+                <Field
+                  label="Expires"
+                  value={
+                    isNoOffer
+                      ? "—"
+                      : result.couponExpiresAt
+                      ? new Date(result.couponExpiresAt).toLocaleDateString(undefined, {
+                          month: "short",
+                          day: "numeric",
+                          year: "numeric",
+                        })
+                      : formatExpiryWindow(draft.couponExpiryHours)
+                  }
+                />
               </div>
               <div className="mt-5 flex flex-wrap gap-2">
                 <Button asChild>
@@ -528,6 +602,10 @@ export function CampaignBuilder({
               : selectedCoupon.name
       } · ${selectedCoupon.code}`
     : null;
+  const offerExpiryLabel =
+    selectedCoupon && couponHasOwnExpiry(selectedCoupon)
+      ? `expires ${formatCouponExpiry(selectedCoupon.expiry_date_ms)}`
+      : formatExpiryWindow(draft.couponExpiryHours);
   const launchBlocked =
     (readiness ? !readiness.ready_to_launch : readinessLoading || Boolean(readinessError)) ||
     couponSelectionMissing;
@@ -565,88 +643,46 @@ export function CampaignBuilder({
 
         <SectionCard
           step="Step 2"
-          title={isNoOffer ? "Brand-presence message" : "Offer & limited-time coupon"}
+          title={isNoOffer ? "Brand-presence message" : "Offer & coupon"}
           subtitle={
             isNoOffer
-              ? "Pure brand-presence pulse — no coupon, no order link. MIA writes a warm 'we were thinking about you' note tailored to each segment."
-              : "Describe the offer customers will see in SMS / email."
+              ? "Pure brand-presence pulse — no coupon, no discount. MIA writes a warm note tailored to each segment."
+              : "Pick the POS coupon this campaign advertises — it defines the discount, minimum order, and expiry."
           }
         >
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label>Offer type</Label>
-              <Select value={draft.offerType} onValueChange={changeOfferType}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="percentage">% off</SelectItem>
-                  <SelectItem value="fixed_amount">$ off</SelectItem>
-                  <SelectItem value="bogo">Buy one get one</SelectItem>
-                  <SelectItem value="free_item">Free item</SelectItem>
-                  <SelectItem value="custom">Custom offer</SelectItem>
-                  <SelectItem value="none">
-                    No offer · Brand presence only
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            {!isNoOffer && (
-              <div className="space-y-1.5">
-                <Label htmlFor="offer-value">Offer value</Label>
-                <Input
-                  id="offer-value"
-                  type="number"
-                  value={draft.offerValue}
-                  onChange={(e) => update("offerValue", Number(e.target.value))}
-                />
-              </div>
-            )}
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="offer-desc">
-              {isNoOffer ? "Message theme" : "Customer-facing offer text"}
-            </Label>
-            <Input
-              id="offer-desc"
-              value={draft.offerDescription}
-              onChange={(e) => update("offerDescription", e.target.value)}
-              placeholder={
-                isNoOffer
-                  ? "We were thinking about you today"
-                  : "15% off your next order"
-              }
+          {/* Mode: coupon-backed offer vs brand-presence (no offer). */}
+          <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Campaign type">
+            <OptionCard
+              title="Offer with a coupon"
+              detail="Advertise a real POS coupon (discount + code)."
+              active={!isNoOffer}
+              onSelect={() => setOfferMode("coupon")}
             />
-            {isNoOffer && (
-              <p className="text-[11px] text-muted-foreground">
-                MIA uses this as a tone hint, not literal copy. It will still
-                personalise the message per segment — VIP gets a warmer
-                anniversary-style note, win-back gets a gentler invitation.
-              </p>
-            )}
+            <OptionCard
+              title="Brand presence · no offer"
+              detail="Warm message with no coupon or discount."
+              active={isNoOffer}
+              onSelect={() => setOfferMode("brand")}
+            />
           </div>
-          {!isNoOffer && (
+
+          {isNoOffer ? (
+            <div className="space-y-1.5">
+              <Label htmlFor="offer-desc">Message theme</Label>
+              <Input
+                id="offer-desc"
+                value={draft.offerDescription}
+                onChange={(e) => update("offerDescription", e.target.value)}
+                placeholder="We were thinking about you today"
+              />
+              <p className="text-[11px] text-muted-foreground">
+                MIA uses this as a tone hint, not literal copy. It still
+                personalises per segment — VIP gets a warmer anniversary-style
+                note, win-back gets a gentler invitation.
+              </p>
+            </div>
+          ) : (
             <>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <Label htmlFor="offer-items">Items (optional)</Label>
-                  <Input
-                    id="offer-items"
-                    value={draft.offerItems}
-                    onChange={(e) => update("offerItems", e.target.value)}
-                    placeholder="Falafel wrap, hummus plate"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="offer-min">Minimum order</Label>
-                  <Input
-                    id="offer-min"
-                    type="number"
-                    value={draft.offerMinOrder}
-                    onChange={(e) => update("offerMinOrder", Number(e.target.value))}
-                  />
-                </div>
-              </div>
               <div className="space-y-2">
                 <Label className="flex items-center gap-1.5">
                   <Tag className="size-3.5" /> Choose a coupon
@@ -655,9 +691,9 @@ export function CampaignBuilder({
                 {(readinessCoupons?.catalog?.length ?? 0) > 0 ? (
                   <>
                     <p className="text-[11px] text-muted-foreground">
-                      Pick the exact POS coupon this campaign should advertise. All
-                      details below — discount, minimum order, expiry, redemption
-                      rules — come straight from your POS for that coupon.
+                      Pick the exact POS coupon this campaign should advertise.
+                      The discount, minimum order, and expiry below come straight
+                      from that coupon — so the message can never contradict the code.
                     </p>
                     <CouponPicker
                       catalog={readinessCoupons?.catalog ?? []}
@@ -667,65 +703,107 @@ export function CampaignBuilder({
                   </>
                 ) : (
                   <div className="rounded-md border border-dashed border-amber-300 bg-amber-50 px-3 py-2.5 text-xs text-amber-900">
-                    No active online coupons were found for this branch. MIA will
-                    send a brand-only message (no discount code). Create an
-                    online-redeemable coupon in your POS, then refresh — or switch
-                    the offer type to “No offer · Brand presence only”.
+                    No active online coupons were found for this branch. Create an
+                    online-redeemable coupon in your POS and refresh — or switch
+                    to “Brand presence · no offer” above to send without a discount.
                   </div>
                 )}
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <Label>Voucher validity</Label>
-                  <Select
-                    value={String(draft.couponExpiryHours)}
-                    onValueChange={(v) => update("couponExpiryHours", Number(v))}
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="4">4 hours · Urgent same-day</SelectItem>
-                      <SelectItem value="24">24 hours · One full day</SelectItem>
-                      <SelectItem value="72">3 days · Weekend window</SelectItem>
-                      <SelectItem value="168">7 days · One week</SelectItem>
-                      <SelectItem value="336">14 days · Two weeks</SelectItem>
-                      <SelectItem value="720">30 days · One month</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <p className="text-[10px] text-muted-foreground">
-                    Used as the limited-time window only when your selected coupon
-                    has no expiry of its own. If the coupon already has an expiry
-                    date in your POS, that real expiry always wins.
-                  </p>
-                </div>
-                <div className="space-y-1.5">
-                  <Label className="text-muted-foreground">Ordering link</Label>
-                  <div className="rounded-md border border-border bg-muted/30 px-3 py-2 text-xs leading-relaxed text-muted-foreground">
-                    {readinessUrl?.value ? (
-                      <a
-                        href={readinessUrl.value}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="break-all text-primary underline-offset-2 hover:underline"
-                      >
-                        {readinessUrl.value}
-                        <ExternalLink className="ml-0.5 inline size-3" />
-                      </a>
-                    ) : (
-                      <Link
-                        href="/studio/settings#branch-profile"
-                        className="text-primary underline-offset-2 hover:underline"
-                      >
-                        not configured — set it in Settings
-                      </Link>
-                    )}
-                    <p className="mt-1">
-                      MIA attaches this URL with UTM tracking so orders from this
-                      campaign are attributed back automatically.
+              {/* Once a coupon is chosen, everything below is derived from it. */}
+              {selectedCoupon && (
+                <div className="space-y-4 rounded-xl border border-primary/20 bg-primary/[0.03] p-4">
+                  <div className="flex flex-wrap gap-2">
+                    <DerivedFact label="Discount" value={couponDiscountLabel(selectedCoupon)} />
+                    <DerivedFact
+                      label="Minimum order"
+                      value={selectedCoupon.min_order_limit ? `$${selectedCoupon.min_order_limit}` : "None"}
+                    />
+                    <DerivedFact label="Expires" value={formatCouponExpiry(selectedCoupon.expiry_date_ms)} />
+                    <DerivedFact label="Code" value={selectedCoupon.code} mono />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="offer-desc">Customer-facing offer text</Label>
+                    <Input
+                      id="offer-desc"
+                      value={draft.offerDescription}
+                      onChange={(e) => update("offerDescription", e.target.value)}
+                    />
+                    <p className="text-[10px] text-muted-foreground">
+                      Auto-filled from <code className="font-mono">{selectedCoupon.code}</code>. Edit the
+                      wording if you like — the discount and code always stay locked to the coupon.
                     </p>
                   </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="offer-items">Items to highlight (optional)</Label>
+                    <Input
+                      id="offer-items"
+                      value={draft.offerItems}
+                      onChange={(e) => update("offerItems", e.target.value)}
+                      placeholder="Falafel wrap, hummus plate"
+                    />
+                    <p className="text-[10px] text-muted-foreground">
+                      Menu items MIA should mention in the copy. Doesn’t change the discount.
+                    </p>
+                  </div>
+
+                  {/* Voucher validity only matters when the coupon has no expiry
+                      of its own — otherwise the coupon's real expiry wins. */}
+                  {!couponHasOwnExpiry(selectedCoupon) && (
+                    <div className="space-y-1.5">
+                      <Label>Voucher validity</Label>
+                      <Select
+                        value={String(draft.couponExpiryHours)}
+                        onValueChange={(v) => update("couponExpiryHours", Number(v))}
+                      >
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="4">4 hours · Urgent same-day</SelectItem>
+                          <SelectItem value="24">24 hours · One full day</SelectItem>
+                          <SelectItem value="72">3 days · Weekend window</SelectItem>
+                          <SelectItem value="168">7 days · One week</SelectItem>
+                          <SelectItem value="336">14 days · Two weeks</SelectItem>
+                          <SelectItem value="720">30 days · One month</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <p className="text-[10px] text-muted-foreground">
+                        This coupon has no expiry in your POS, so MIA frames it as a
+                        limited-time window for urgency.
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div className="space-y-1.5">
+                <Label className="text-muted-foreground">Ordering link</Label>
+                <div className="rounded-md border border-border bg-muted/30 px-3 py-2 text-xs leading-relaxed text-muted-foreground">
+                  {readinessUrl?.value ? (
+                    <a
+                      href={readinessUrl.value}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="break-all text-primary underline-offset-2 hover:underline"
+                    >
+                      {readinessUrl.value}
+                      <ExternalLink className="ml-0.5 inline size-3" />
+                    </a>
+                  ) : (
+                    <Link
+                      href="/studio/settings#branch-profile"
+                      className="text-primary underline-offset-2 hover:underline"
+                    >
+                      not configured — set it in Settings
+                    </Link>
+                  )}
+                  <p className="mt-1">
+                    MIA attaches this URL with UTM tracking so orders from this
+                    campaign are attributed back automatically.
+                  </p>
                 </div>
               </div>
             </>
@@ -876,7 +954,7 @@ export function CampaignBuilder({
                 {isNoOffer
                   ? "No coupon · No order link · Brand presence"
                   : selectedCouponSummary
-                  ? `${selectedCouponSummary} · ${formatExpiryWindow(draft.couponExpiryHours)}`
+                  ? `${selectedCouponSummary} · ${offerExpiryLabel}`
                   : couponSelectionMissing
                   ? "Select a coupon below to continue"
                   : "No active POS coupons · brand-only message"}
@@ -995,6 +1073,15 @@ function PreviewRow({ label, value, mono }: { label: string; value: string; mono
     <div className="flex items-start justify-between gap-3 border-b border-border/50 pb-2 last:border-0 last:pb-0">
       <span className="text-xs uppercase tracking-wider text-muted-foreground">{label}</span>
       <span className={`max-w-[60%] text-right text-sm font-medium ${mono ? "font-mono text-[12px]" : ""}`}>{value}</span>
+    </div>
+  );
+}
+
+function DerivedFact({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
+  return (
+    <div className="rounded-lg border border-border/60 bg-background/70 px-3 py-1.5">
+      <p className="text-[9px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">{label}</p>
+      <p className={`text-sm font-semibold ${mono ? "font-mono text-[12px]" : ""}`}>{value}</p>
     </div>
   );
 }
