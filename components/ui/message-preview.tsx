@@ -25,7 +25,7 @@ export function SmsPreviewFrame({
         </div>
         <div className="space-y-3 p-5">
           <div className="flex justify-end">
-            <div className="max-w-[88%] rounded-2xl rounded-br-md bg-gradient-to-br from-primary to-[oklch(0.45_0.08_210)] px-4 py-3 text-sm leading-relaxed text-primary-foreground shadow-md shadow-primary/25">
+            <div className="max-w-[88%] break-words [overflow-wrap:anywhere] rounded-2xl rounded-br-md bg-gradient-to-br from-primary to-[oklch(0.45_0.08_210)] px-4 py-3 text-sm leading-relaxed text-primary-foreground shadow-md shadow-primary/25">
               {message}
             </div>
           </div>

@@ -993,7 +993,13 @@ export function CampaignBuilder({
             <PreviewRow label="Restaurant time" value={selectedBranch?.timezone || "UTC"} />
             <PreviewRow
               label={isNoOffer ? "Theme" : "Offer"}
-              value={draft.offerDescription || "—"}
+              value={
+                isNoOffer
+                  ? draft.offerDescription || "—"
+                  : draft.couponId
+                  ? draft.offerDescription || "—"
+                  : "Select a coupon"
+              }
             />
             {isNoOffer ? (
               <PreviewRow label="Coupon" value="No coupon · brand presence" />
@@ -1072,7 +1078,7 @@ function PreviewRow({ label, value, mono }: { label: string; value: string; mono
   return (
     <div className="flex items-start justify-between gap-3 border-b border-border/50 pb-2 last:border-0 last:pb-0">
       <span className="text-xs uppercase tracking-wider text-muted-foreground">{label}</span>
-      <span className={`max-w-[60%] text-right text-sm font-medium ${mono ? "font-mono text-[12px]" : ""}`}>{value}</span>
+      <span className={`max-w-[60%] break-words [overflow-wrap:anywhere] text-right text-sm font-medium ${mono ? "font-mono text-[12px]" : ""}`}>{value}</span>
     </div>
   );
 }

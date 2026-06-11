@@ -328,7 +328,7 @@ function Reason({ title, text }: { title: string; text: string }) {
   return (
     <div className="rounded-xl border border-border/50 bg-background/60 p-3 transition hover:border-primary/20 hover:bg-muted/30">
       <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">{title}</p>
-      <p className="mt-1.5 text-sm leading-relaxed">{text}</p>
+      <p className="mt-1.5 break-words [overflow-wrap:anywhere] text-sm leading-relaxed">{text}</p>
     </div>
   );
 }
