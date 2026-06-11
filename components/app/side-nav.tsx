@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { motion } from "framer-motion";
 
 import { Brand } from "@/components/app/brand";
 import { PendingApprovalBadge } from "@/components/app/pending-approval-badge";
@@ -20,30 +21,20 @@ export function SideNav({ user }: { user: SessionUser }) {
   const sections: NavSection[] = navForRole(user.role);
 
   return (
-    // Sticky-positioned sidebar so the sign-out + account block stays visible
-    // no matter how far the user has scrolled the main content. `h-dvh` pins
-    // the sidebar to the viewport height; the inner `<nav>` scrolls
-    // independently if the menu ever overflows.
-    <aside className="sticky top-0 hidden h-dvh self-start border-r border-border/60 bg-sidebar text-sidebar-foreground lg:flex lg:w-64 lg:flex-col">
-      <div className="flex h-20 shrink-0 items-center px-4">
-        <Brand href={user.role === "admin" ? "/admin" : "/studio"} />
+    <aside className="studio-sidebar sticky top-0 hidden h-dvh w-64 shrink-0 flex-col self-start lg:flex">
+      <div className="flex h-[4.5rem] shrink-0 items-center border-b border-border/40 px-5">
+        <Brand href={user.role === "admin" ? "/admin" : "/studio"} compact />
       </div>
-      <nav className="min-h-0 flex-1 space-y-6 overflow-y-auto px-3 pb-6">
+
+      <nav className="min-h-0 flex-1 space-y-7 overflow-y-auto px-3 py-5">
         {sections.map((section) => (
           <div key={section.label}>
-            <p className="px-2 pb-1.5 text-[10px] font-medium uppercase tracking-wider text-sidebar-foreground/60">
+            <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground/80">
               {section.label}
             </p>
-            <ul className="space-y-0.5">
+            <ul className="space-y-1">
               {section.items.map((item) => {
                 const active = isActive(pathname, item.href, item.match);
-                // The pending-approvals badge is rendered inline next to
-                // the operator's "Campaigns" landing link — that's the
-                // page they jump to to action a pending decision. We
-                // deliberately don't surface the badge on every nav
-                // item (it would dilute the signal). Admin role has its
-                // own decisions inbox, but the badge there is currently
-                // less actionable so we hold off until ops asks.
                 const showPendingBadge =
                   user.role === "business" && item.href === "/studio";
                 return (
@@ -51,13 +42,23 @@ export function SideNav({ user }: { user: SessionUser }) {
                     <Link
                       href={item.href}
                       className={cn(
-                        "flex items-center gap-2 rounded-md px-2 py-1.5 text-sm transition",
-                        active
-                          ? "bg-sidebar-accent text-sidebar-accent-foreground font-medium"
-                          : "text-sidebar-foreground/80 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
+                        "studio-nav-item group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-all duration-200",
+                        active ? "studio-nav-item-active" : "text-foreground/70 hover:text-foreground",
                       )}
                     >
-                      <item.icon className="size-4 shrink-0" />
+                      {active && (
+                        <motion.span
+                          layoutId="studio-nav-indicator"
+                          className="absolute inset-y-1.5 left-0 w-[3px] rounded-full bg-primary"
+                          transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                        />
+                      )}
+                      <item.icon
+                        className={cn(
+                          "size-[18px] shrink-0 stroke-[1.6]",
+                          active ? "text-primary" : "text-muted-foreground group-hover:text-foreground/80",
+                        )}
+                      />
                       <span className="flex-1">{item.label}</span>
                       {showPendingBadge && (
                         <PendingApprovalBadge branchId={user.branchId} />
@@ -70,16 +71,15 @@ export function SideNav({ user }: { user: SessionUser }) {
           </div>
         ))}
       </nav>
-      <div className="shrink-0 border-t border-sidebar-border/60 p-3">
-        <div className="mb-2 flex items-center gap-2 px-1">
-          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-primary to-[oklch(0.55_0.1_205)] text-sm font-semibold text-primary-foreground">
+
+      <div className="shrink-0 border-t border-border/40 p-4">
+        <div className="mb-3 flex items-center gap-3 rounded-xl bg-muted/40 px-3 py-2.5">
+          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-primary to-[oklch(0.45_0.08_210)] text-sm font-semibold text-primary-foreground shadow-sm">
             {(user.name || user.email).slice(0, 1).toUpperCase()}
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-medium text-sidebar-foreground">
-              {user.name || user.email}
-            </span>
-            <span className="block truncate text-xs capitalize text-sidebar-foreground/60">
+            <span className="block truncate text-sm font-medium">{user.name || user.email}</span>
+            <span className="block truncate text-xs capitalize text-muted-foreground">
               {user.role}
               {user.branchId && ` · branch ${user.branchId}`}
             </span>

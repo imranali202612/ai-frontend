@@ -86,6 +86,7 @@ export function LoginForm() {
                   autoComplete="username"
                   placeholder="you@restaurant.com"
                   disabled={isSubmitting}
+                  className="h-11 rounded-xl border-border/60 bg-muted/30 shadow-sm"
                   {...field}
                 />
               </FormControl>
@@ -105,6 +106,7 @@ export function LoginForm() {
                   autoComplete="current-password"
                   placeholder="Your password"
                   disabled={isSubmitting}
+                  className="h-11 rounded-xl border-border/60 bg-muted/30 shadow-sm"
                   {...field}
                 />
               </FormControl>
@@ -112,7 +114,7 @@ export function LoginForm() {
             </FormItem>
           )}
         />
-        <Button type="submit" className="w-full" disabled={isSubmitting}>
+        <Button type="submit" size="lg" className="w-full rounded-xl shadow-md shadow-primary/20" disabled={isSubmitting}>
           {isSubmitting && <Loader2 className="mr-2 size-4 animate-spin" />}
           Sign in
         </Button>

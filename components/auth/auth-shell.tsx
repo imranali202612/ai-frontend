@@ -5,6 +5,10 @@ import { BrainCircuit, HeartHandshake, ShieldCheck, TrendingUp } from "lucide-re
 
 import { Brand } from "@/components/app/brand";
 import { ThemeToggle } from "@/components/app/theme-toggle";
+import {
+  InvestorCard,
+  InvestorCardContent,
+} from "@/components/ui/investor-card";
 
 interface AuthShellProps {
   title: string;
@@ -15,33 +19,48 @@ interface AuthShellProps {
 
 export function AuthShell({ title, subtitle, footer, children }: AuthShellProps) {
   return (
-    <div className="relative grid min-h-dvh lg:grid-cols-2">
-      {/* Soft aurora background covers the whole left column */}
-      <div className="pointer-events-none absolute inset-0 -z-10 bg-aurora opacity-80 lg:right-1/2" />
+    <div className="relative grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      {/* LEFT — pale workspace + sign-in */}
+      <div className="relative flex flex-col overflow-hidden px-6 py-8 sm:px-10 lg:px-14">
+        <div className="pointer-events-none absolute inset-0 -z-10 bg-mesh-chiron-light dark:bg-mesh-chiron" />
+        <Image
+          src="/brand/mia-monogram.png"
+          alt=""
+          aria-hidden
+          width={1024}
+          height={682}
+          className="anim-float-soft pointer-events-none absolute -left-24 top-8 h-72 w-auto opacity-[0.04] dark:opacity-[0.06]"
+        />
 
-      {/* LEFT — form */}
-      <div className="relative flex flex-col px-6 py-8 sm:px-10 lg:px-14">
-        <div className="flex items-center justify-between">
-          <Brand href="/" />
+        <div className="relative flex items-center justify-between">
+          <Brand href="/" compact />
           <ThemeToggle />
         </div>
-        <div className="flex flex-1 items-center">
-          <div className="anim-fade-up mx-auto w-full max-w-sm">
-            <div className="rounded-2xl border border-border/60 bg-card/80 p-7 shadow-2xl shadow-primary/5 backdrop-blur-sm">
-              <div className="space-y-2">
-                <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-                {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
-              </div>
-              <div className="mt-6 space-y-4">{children}</div>
-              {footer && <div className="mt-6 text-sm text-muted-foreground">{footer}</div>}
-            </div>
-            <p className="mt-4 px-1 text-center text-xs text-muted-foreground">
-              <ShieldCheck className="mr-1 inline size-3" />
+
+        <div className="relative flex flex-1 items-center py-10">
+          <div className="anim-fade-up mx-auto w-full max-w-[22rem]">
+            <InvestorCard accent className="shadow-xl shadow-primary/[0.08] ring-1 ring-border/40">
+              <InvestorCardContent className="p-7">
+                <div className="page-header-accent space-y-2">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-primary/80">
+                    MIA Studio
+                  </p>
+                  <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+                  {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
+                </div>
+                <div className="mt-6 space-y-4">{children}</div>
+                {footer && <div className="mt-6 text-sm text-muted-foreground">{footer}</div>}
+              </InvestorCardContent>
+            </InvestorCard>
+
+            <p className="mt-5 rounded-xl border border-dashed border-border/60 bg-muted/25 px-4 py-3 text-center text-xs text-muted-foreground">
+              <ShieldCheck className="mr-1.5 inline size-3.5 text-primary/70" />
               Test mode by default. No customer is ever messaged without your tap.
             </p>
           </div>
         </div>
-        <div className="mt-6 text-xs text-muted-foreground">
+
+        <div className="relative mt-6 text-xs text-muted-foreground">
           By signing in, you agree to Innowi&rsquo;s{" "}
           <Link href="#" className="underline-offset-4 hover:underline">
             Terms
@@ -54,18 +73,9 @@ export function AuthShell({ title, subtitle, footer, children }: AuthShellProps)
         </div>
       </div>
 
-      {/* RIGHT — brand panel: outcomes, AI, restraint */}
-      <aside className="relative hidden overflow-hidden bg-[oklch(0.22_0.04_215)] lg:block">
-        <div
-          className="absolute inset-0"
-          style={{
-            backgroundImage: [
-              "radial-gradient(80% 60% at 20% 10%, oklch(0.74 0.10 200 / 0.16), transparent 60%)",
-              "radial-gradient(70% 60% at 90% 90%, oklch(0.74 0.10 200 / 0.10), transparent 65%)",
-              "linear-gradient(180deg, oklch(0.22 0.04 215) 0%, oklch(0.16 0.03 218) 100%)",
-            ].join(", "),
-          }}
-        />
+      {/* RIGHT — Chiron mesh hero (investor story) */}
+      <aside className="relative hidden overflow-hidden lg:block">
+        <div className="pointer-events-none absolute inset-0 bg-mesh-chiron" />
         <Image
           src="/brand/mia-monogram.png"
           alt=""
@@ -76,7 +86,6 @@ export function AuthShell({ title, subtitle, footer, children }: AuthShellProps)
         />
 
         <div className="relative flex h-full flex-col justify-between p-12 text-white">
-          {/* Top: large MIA wordmark + Innowi attribution */}
           <Link href="/" aria-label="MIA by Innowi" className="anim-fade-up inline-flex items-center gap-3">
             <Image
               src="/brand/mia-wordmark-dark.png"
@@ -87,22 +96,22 @@ export function AuthShell({ title, subtitle, footer, children }: AuthShellProps)
               className="h-20 w-auto"
             />
             <span className="flex flex-col leading-tight">
-              <span className="h-px w-8 bg-cyan-300/60" aria-hidden />
-              <span className="mt-1 text-xs font-medium uppercase tracking-[0.2em] text-cyan-300">
+              <span className="h-px w-8 bg-primary/60" aria-hidden />
+              <span className="mt-1 text-xs font-medium uppercase tracking-[0.2em] text-primary">
                 by Innowi
               </span>
             </span>
           </Link>
 
-          {/* Middle: outcome-driven hero + three pillars */}
           <div className="anim-fade-up delay-200 space-y-8">
-            <div className="space-y-3">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-300/30 bg-cyan-300/10 px-3 py-1 text-[11px] font-medium uppercase tracking-wider text-cyan-200">
+            <div className="space-y-4">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-[11px] font-medium uppercase tracking-wider text-primary">
                 <BrainCircuit className="size-3" />
                 Autonomous restaurant intelligence
               </span>
               <h2 className="max-w-md text-balance text-3xl font-semibold leading-tight text-white">
-                Up to <span className="text-cyan-300">35% more covers</span> when business slows down.
+                Up to <span className="gradient-text-brand">35% more covers</span> when business slows
+                down.
               </h2>
               <p className="max-w-md text-sm leading-relaxed text-white/70">
                 MIA learns your patterns, decides when and who to reach, and brings guests back —
@@ -129,10 +138,9 @@ export function AuthShell({ title, subtitle, footer, children }: AuthShellProps)
             </ul>
           </div>
 
-          {/* Bottom: brand attribution */}
           <p className="anim-fade-up delay-400 max-w-md text-sm text-white/55">
-            Trusted by Innowi pilot restaurants. Built on the same intelligence powering live ordering,
-            loyalty, and operations.
+            Trusted by Innowi pilot restaurants. Built on the same intelligence powering live
+            ordering, loyalty, and operations.
           </p>
         </div>
       </aside>
@@ -150,8 +158,8 @@ function Pillar({
   body: string;
 }) {
   return (
-    <li className="flex items-start gap-3">
-      <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-md border border-cyan-300/25 bg-cyan-300/10 text-cyan-300">
+    <li className="glass-panel flex items-start gap-3 rounded-xl p-3.5">
+      <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-primary/15 text-primary">
         {icon}
       </span>
       <div className="space-y-0.5">

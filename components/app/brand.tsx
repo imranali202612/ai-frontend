@@ -8,9 +8,11 @@ interface BrandProps {
   className?: string;
   /** "compact" shows just the MIA wordmark; "full" shows the Studio lockup. */
   variant?: "compact" | "full";
+  /** Sidebar-sized wordmark (matches investor nav mockup). */
+  compact?: boolean;
 }
 
-export function Brand({ href = "/", className, variant = "compact" }: BrandProps) {
+export function Brand({ href = "/", className, variant = "compact", compact = false }: BrandProps) {
   if (variant === "full") {
     return (
       <Link href={href} className={cn("inline-flex items-center", className)} aria-label="MIA Studio">
@@ -34,6 +36,8 @@ export function Brand({ href = "/", className, variant = "compact" }: BrandProps
     );
   }
 
+  const logoHeight = compact ? "h-9" : "h-14";
+
   return (
     <Link
       href={href}
@@ -46,7 +50,7 @@ export function Brand({ href = "/", className, variant = "compact" }: BrandProps
         width={1024}
         height={682}
         priority
-        className="block h-14 w-auto dark:hidden"
+        className={cn("block w-auto dark:hidden", logoHeight)}
       />
       <Image
         src="/brand/mia-wordmark-dark.png"
@@ -54,11 +58,11 @@ export function Brand({ href = "/", className, variant = "compact" }: BrandProps
         width={1024}
         height={682}
         priority
-        className="hidden h-14 w-auto dark:block"
+        className={cn("hidden w-auto dark:block", logoHeight)}
       />
-      <span className="hidden items-center gap-2 sm:inline-flex">
-        <span className="h-5 w-px bg-border" aria-hidden />
-        <span className="text-[11px] font-medium tracking-wide text-primary">by Innowi</span>
+      <span className={cn("inline-flex items-center gap-2", compact ? "" : "hidden sm:inline-flex")}>
+        <span className="h-4 w-px bg-border/80" aria-hidden />
+        <span className="text-[10px] font-medium tracking-wide text-muted-foreground">by Innowi</span>
       </span>
     </Link>
   );

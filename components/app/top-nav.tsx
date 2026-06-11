@@ -25,7 +25,7 @@ export function TopNav({ user }: { user: SessionUser }) {
   const sections = navForRole(user.role);
 
   return (
-    <header className="sticky top-0 z-30 flex h-20 items-center gap-3 border-b border-border/60 bg-background/85 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/60 lg:px-6">
+    <header className="sticky top-0 z-30 flex h-[4.5rem] items-center gap-3 border-b border-border/40 bg-background/90 px-4 backdrop-blur-xl lg:hidden">
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetTrigger asChild>
           <Button variant="outline" size="icon" className="lg:hidden" aria-label="Open menu">

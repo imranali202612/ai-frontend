@@ -203,7 +203,7 @@ export function PendingApprovalsCard({
 
   return (
     <>
-      <Card className="overflow-hidden border-amber-500/40 bg-amber-500/[0.03]">
+      <Card className="overflow-hidden rounded-2xl border-amber-500/35 bg-gradient-to-br from-amber-500/[0.06] via-card to-card shadow-md shadow-amber-500/10">
         <CardHeader className="flex flex-col gap-2 pb-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
             <div className="grid size-10 place-items-center rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-400">

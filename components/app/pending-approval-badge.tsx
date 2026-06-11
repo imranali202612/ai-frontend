@@ -62,7 +62,7 @@ export function PendingApprovalBadge({
     <span
       className={
         className ||
-        "ml-auto inline-flex min-w-[20px] items-center justify-center rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 ring-1 ring-amber-500/30 dark:text-amber-300"
+        "ml-auto inline-flex size-5 min-w-5 items-center justify-center rounded-full bg-[oklch(0.88_0.06_65)] text-[10px] font-bold text-[oklch(0.45_0.1_55)] shadow-sm ring-1 ring-[oklch(0.75_0.08_60)]/40 dark:bg-amber-500/20 dark:text-amber-200 dark:ring-amber-500/30"
       }
       aria-label={`${count} campaign${count === 1 ? "" : "s"} pending approval`}
     >

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
@@ -19,6 +19,7 @@ import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { OptionCard } from "@/components/campaigns/option-card";
+import { CouponPicker, type CouponCatalogItem } from "@/components/campaigns/coupon-picker";
 import { rememberGeneratingCampaign } from "@/components/campaigns/generating-banner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -59,6 +60,7 @@ interface DraftState {
   offerItems: string;
   offerMinOrder: number;
   couponCode: string;
+  couponId: number | null;
   couponExpiryHours: number;
   orderLink: string;
   audience: Audience;
@@ -78,6 +80,7 @@ interface ReadinessOrderingUrl {
 interface ReadinessCoupons {
   count: number;
   sample: { coupon_id: number; name: string; code: string }[];
+  catalog?: CouponCatalogItem[];
   status: "ok" | "none_active" | "error";
 }
 
@@ -88,6 +91,26 @@ interface ReadinessSnapshot {
   online_coupons: ReadinessCoupons;
   ready_to_launch: boolean;
   warnings: string[];
+  /** ok = live DB check; stale_ok = cached URL during DB maintenance; transient = retry */
+  check_status?: "ok" | "stale_ok" | "transient";
+  last_verified_at?: string;
+}
+
+/** Auto-retry schedule when DB/readiness is temporarily unavailable (e.g. nightly backup). */
+const READINESS_RETRY_MS = [
+  5_000, 10_000, 15_000, 30_000, 60_000, 120_000, 300_000, 600_000, 1_800_000,
+] as const;
+
+function isTransientReadiness(
+  snapshot: ReadinessSnapshot | null,
+  fetchError: string | null,
+): boolean {
+  if (fetchError) return true;
+  if (!snapshot) return false;
+  return (
+    snapshot.ordering_url.status === "error" ||
+    snapshot.check_status === "transient"
+  );
 }
 
 /**
@@ -119,6 +142,7 @@ function defaultDraft(branchId: number): DraftState {
     offerItems: "",
     offerMinOrder: 0,
     couponCode: "",
+    couponId: null,
     couponExpiryHours: 4,
     orderLink: "",
     audience: "all_active",
@@ -152,6 +176,7 @@ function applyNoOfferDefaults(draft: DraftState): DraftState {
     offerItems: "",
     offerMinOrder: 0,
     couponCode: "",
+    couponId: null,
     orderLink: "",
   };
 }
@@ -235,31 +260,65 @@ export function CampaignBuilder({
   const [readiness, setReadiness] = useState<ReadinessSnapshot | null>(null);
   const [readinessLoading, setReadinessLoading] = useState(false);
   const [readinessError, setReadinessError] = useState<string | null>(null);
-  useEffect(() => {
-    let cancelled = false;
-    if (!draft.branchId) return;
-    setReadinessLoading(true);
-    setReadinessError(null);
-    fetch(
-      `/api/proxy/branches/${draft.branchId}/campaign-readiness`,
-      { cache: "no-store" },
-    )
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
-      .then((j: ReadinessSnapshot) => {
-        if (cancelled) return;
+  const [readinessRetrying, setReadinessRetrying] = useState(false);
+  const retryGenRef = useRef(0);
+
+  const loadReadiness = useCallback(
+    async (opts?: { background?: boolean }) => {
+      if (!draft.branchId) return;
+      const background = Boolean(opts?.background);
+      if (!background) {
+        setReadinessLoading(true);
+        setReadinessError(null);
+      } else {
+        setReadinessRetrying(true);
+      }
+      try {
+        const res = await fetch(
+          `/api/proxy/branches/${draft.branchId}/campaign-readiness`,
+          { cache: "no-store" },
+        );
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+        const j = (await res.json()) as ReadinessSnapshot;
         setReadiness(j);
-      })
-      .catch((e) => {
-        if (cancelled) return;
-        setReadinessError(e instanceof Error ? e.message : String(e));
-      })
-      .finally(() => {
-        if (!cancelled) setReadinessLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [draft.branchId]);
+        setReadinessError(null);
+      } catch (e) {
+        if (!background) {
+          setReadinessError(e instanceof Error ? e.message : String(e));
+        }
+      } finally {
+        if (!background) setReadinessLoading(false);
+        setReadinessRetrying(false);
+      }
+    },
+    [draft.branchId],
+  );
+
+  useEffect(() => {
+    retryGenRef.current += 1;
+    void loadReadiness();
+  }, [loadReadiness]);
+
+  // During nightly DB maintenance, auto-retry until readiness recovers or we exhaust the schedule.
+  useEffect(() => {
+    if (!isTransientReadiness(readiness, readinessError)) return;
+    const gen = retryGenRef.current;
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    READINESS_RETRY_MS.forEach((delayMs, idx) => {
+      timers.push(
+        setTimeout(() => {
+          if (retryGenRef.current !== gen) return;
+          void loadReadiness({ background: true });
+          if (idx === READINESS_RETRY_MS.length - 1) {
+            setReadinessRetrying(false);
+          }
+        }, delayMs),
+      );
+    });
+    return () => timers.forEach(clearTimeout);
+  }, [readiness, readinessError, loadReadiness]);
 
   const launch = useMutation({
     mutationFn: async (): Promise<LaunchResult> => {
@@ -271,6 +330,7 @@ export function CampaignBuilder({
         offer_min_order: draft.offerMinOrder,
         coupon_expiry_hours: draft.couponExpiryHours,
         coupon_code: draft.couponCode,
+        coupon_id: draft.couponId,
         order_link: draft.orderLink,
         custom_message_hint: [
           draft.messageHint,
@@ -366,7 +426,17 @@ export function CampaignBuilder({
   const isNoOffer = draft.offerType === "none";
 
   function changeBranch(newBranchId: number) {
-    setDraft((prev) => ({ ...prev, branchId: newBranchId }));
+    // Coupon catalog is per-branch, so clear any prior selection — the
+    // operator must re-pick from the new branch's coupons.
+    setDraft((prev) => ({ ...prev, branchId: newBranchId, couponId: null, couponCode: "" }));
+  }
+
+  function selectCoupon(coupon: CouponCatalogItem) {
+    setDraft((prev) => ({
+      ...prev,
+      couponId: coupon.coupon_id,
+      couponCode: coupon.code,
+    }));
   }
 
   function toggleChannel(channel: string) {
@@ -406,7 +476,7 @@ export function CampaignBuilder({
                   value={
                     isNoOffer
                       ? "Brand-only · no code"
-                      : "Picked from POS at send"
+                      : draft.couponCode || "Picked from POS at send"
                   }
                 />
                 <Field label="Expires after" value={formatExpiryWindow(draft.couponExpiryHours)} />
@@ -438,7 +508,29 @@ export function CampaignBuilder({
 
   const readinessUrl = readiness?.ordering_url;
   const readinessCoupons = readiness?.online_coupons;
-  const launchBlocked = readiness ? !readiness.ready_to_launch : false;
+  // Manual selection (operator decision 2026-06-11): when this branch has
+  // coupons, the operator MUST pick one before launching. If the branch has
+  // no coupons, a brand-only send is still allowed.
+  const catalogCount = readinessCoupons?.catalog?.length ?? 0;
+  const couponSelectionMissing = !isNoOffer && catalogCount > 0 && draft.couponId == null;
+  const selectedCoupon =
+    readinessCoupons?.catalog?.find(
+      (c) => c.coupon_id != null && c.coupon_id === draft.couponId,
+    ) ?? null;
+  const selectedCouponSummary = selectedCoupon
+    ? `${
+        selectedCoupon.is_bogo
+          ? "BOGO"
+          : (selectedCoupon.type || "").toUpperCase() === "AMOUNT" && selectedCoupon.rate
+            ? `$${selectedCoupon.rate} off`
+            : (selectedCoupon.type || "").toUpperCase() === "PERCENTAGE" && selectedCoupon.rate
+              ? `${selectedCoupon.rate}% off`
+              : selectedCoupon.name
+      } · ${selectedCoupon.code}`
+    : null;
+  const launchBlocked =
+    (readiness ? !readiness.ready_to_launch : readinessLoading || Boolean(readinessError)) ||
+    couponSelectionMissing;
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
@@ -449,9 +541,11 @@ export function CampaignBuilder({
             (will send brand-only); green when both healthy. */}
         <PreflightBanner
           loading={readinessLoading}
+          retrying={readinessRetrying}
           error={readinessError}
           readiness={readiness}
           isNoOffer={isNoOffer}
+          onRetry={() => void loadReadiness()}
         />
 
         <SectionCard step="Step 1" title="Restaurant" subtitle="Pick the location this campaign is for.">
@@ -553,6 +647,34 @@ export function CampaignBuilder({
                   />
                 </div>
               </div>
+              <div className="space-y-2">
+                <Label className="flex items-center gap-1.5">
+                  <Tag className="size-3.5" /> Choose a coupon
+                  <span className="text-destructive">*</span>
+                </Label>
+                {(readinessCoupons?.catalog?.length ?? 0) > 0 ? (
+                  <>
+                    <p className="text-[11px] text-muted-foreground">
+                      Pick the exact POS coupon this campaign should advertise. All
+                      details below — discount, minimum order, expiry, redemption
+                      rules — come straight from your POS for that coupon.
+                    </p>
+                    <CouponPicker
+                      catalog={readinessCoupons?.catalog ?? []}
+                      selectedCouponId={draft.couponId}
+                      onSelect={selectCoupon}
+                    />
+                  </>
+                ) : (
+                  <div className="rounded-md border border-dashed border-amber-300 bg-amber-50 px-3 py-2.5 text-xs text-amber-900">
+                    No active online coupons were found for this branch. MIA will
+                    send a brand-only message (no discount code). Create an
+                    online-redeemable coupon in your POS, then refresh — or switch
+                    the offer type to “No offer · Brand presence only”.
+                  </div>
+                )}
+              </div>
+
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <Label>Voucher validity</Label>
@@ -573,41 +695,35 @@ export function CampaignBuilder({
                     </SelectContent>
                   </Select>
                   <p className="text-[10px] text-muted-foreground">
-                    Communicated to the customer as a limited-time window. MIA
-                    picks an actual coupon from your POS catalog at run time.
+                    Used as the limited-time window only when your selected coupon
+                    has no expiry of its own. If the coupon already has an expiry
+                    date in your POS, that real expiry always wins.
                   </p>
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-muted-foreground">
-                    Coupon code & ordering link
-                  </Label>
+                  <Label className="text-muted-foreground">Ordering link</Label>
                   <div className="rounded-md border border-border bg-muted/30 px-3 py-2 text-xs leading-relaxed text-muted-foreground">
-                    <p className="mb-1 flex items-center gap-1.5 text-foreground">
-                      <Tag className="size-3.5" /> MIA picks both at run time.
-                    </p>
-                    <p>
-                      Coupon code comes from your POS (
-                      <code className="font-mono text-[11px]">restaurant_db.coupon</code>
-                      ) filtered to online-redeemable codes. Ordering URL is{" "}
-                      {readinessUrl?.value ? (
-                        <a
-                          href={readinessUrl.value}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="break-all text-primary underline-offset-2 hover:underline"
-                        >
-                          {readinessUrl.value}
-                          <ExternalLink className="ml-0.5 inline size-3" />
-                        </a>
-                      ) : (
-                        <Link
-                          href="/studio/settings#branch-profile"
-                          className="text-primary underline-offset-2 hover:underline"
-                        >
-                          not configured — set it in Settings
-                        </Link>
-                      )}
-                      .
+                    {readinessUrl?.value ? (
+                      <a
+                        href={readinessUrl.value}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="break-all text-primary underline-offset-2 hover:underline"
+                      >
+                        {readinessUrl.value}
+                        <ExternalLink className="ml-0.5 inline size-3" />
+                      </a>
+                    ) : (
+                      <Link
+                        href="/studio/settings#branch-profile"
+                        className="text-primary underline-offset-2 hover:underline"
+                      >
+                        not configured — set it in Settings
+                      </Link>
+                    )}
+                    <p className="mt-1">
+                      MIA attaches this URL with UTM tracking so orders from this
+                      campaign are attributed back automatically.
                     </p>
                   </div>
                 </div>
@@ -738,8 +854,8 @@ export function CampaignBuilder({
         <Card
           className={
             launchBlocked
-              ? "border-red-300 bg-red-50/40"
-              : "border-primary/30 bg-primary/5"
+              ? "rounded-2xl border-red-300/60 bg-red-50/50 shadow-sm"
+              : "rounded-2xl border-primary/25 bg-gradient-to-br from-primary/[0.07] via-card to-card shadow-md shadow-primary/10"
           }
         >
           <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
@@ -759,8 +875,10 @@ export function CampaignBuilder({
                 {draft.channels.map((c) => c.toUpperCase()).join(" + ")} ·{" "}
                 {isNoOffer
                   ? "No coupon · No order link · Brand presence"
-                  : readinessCoupons && readinessCoupons.count > 0
-                  ? `MIA picks code from POS · ${formatExpiryWindow(draft.couponExpiryHours)}`
+                  : selectedCouponSummary
+                  ? `${selectedCouponSummary} · ${formatExpiryWindow(draft.couponExpiryHours)}`
+                  : couponSelectionMissing
+                  ? "Select a coupon below to continue"
                   : "No active POS coupons · brand-only message"}
               </p>
             </div>
@@ -777,6 +895,8 @@ export function CampaignBuilder({
               {launch.isPending && <Loader2 className="mr-2 size-4 animate-spin" />}
               {launch.isPending
                 ? "Generating..."
+                : couponSelectionMissing
+                ? "Select a coupon to launch"
                 : launchBlocked
                 ? "Fix setup to launch"
                 : "Generate AI Preview"}
@@ -785,10 +905,10 @@ export function CampaignBuilder({
         </Card>
       </div>
 
-      <aside className="space-y-3 lg:sticky lg:top-20">
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm">Campaign preview</CardTitle>
+      <aside className="space-y-4 lg:sticky lg:top-24">
+        <Card className="overflow-hidden rounded-2xl border-border/50 shadow-lg shadow-primary/5">
+          <CardHeader className="border-b border-border/40 bg-muted/25 pb-3">
+            <CardTitle className="text-sm font-semibold">Campaign preview</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2 text-sm">
             <PreviewRow label="Restaurant" value={selectedBranch?.name || `Branch #${draft.branchId}`} />
@@ -803,10 +923,10 @@ export function CampaignBuilder({
               <PreviewRow
                 label="Coupon"
                 value={
-                  readinessCoupons && readinessCoupons.count > 0
-                    ? `MIA picks from ${readinessCoupons.count} POS coupon${
-                        readinessCoupons.count === 1 ? "" : "s"
-                      }`
+                  selectedCouponSummary
+                    ? selectedCouponSummary
+                    : catalogCount > 0
+                    ? "Select a coupon"
                     : "No active POS coupons"
                 }
               />
@@ -835,8 +955,11 @@ export function CampaignBuilder({
           <p className="text-xs text-muted-foreground">
             MIA generates SMS and email variants around{" "}
             <span className="font-medium text-foreground">{draft.offerDescription || "your offer"}</span>,
-            picks a real online-redeemable coupon from your POS, attaches your ordering URL with UTM tags,
-            and frames it as a {formatExpiryWindow(draft.couponExpiryHours)} limited-time offer.
+            advertises{" "}
+            <span className="font-medium text-foreground">
+              {selectedCoupon ? `your selected coupon (${selectedCoupon.code})` : "your selected POS coupon"}
+            </span>
+            , attaches your ordering URL with UTM tags, and frames it as a limited-time offer.
           </p>
         )}
       </aside>
@@ -856,13 +979,13 @@ function SectionCard({
   children: React.ReactNode;
 }) {
   return (
-    <Card>
-      <CardHeader className="pb-3">
-        <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{step}</p>
-        <CardTitle className="text-base font-semibold">{title}</CardTitle>
+    <Card className="overflow-hidden rounded-2xl border-border/50 shadow-sm transition-shadow duration-300 hover:shadow-md">
+      <CardHeader className="border-b border-border/40 bg-muted/20 pb-4">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-primary/80">{step}</p>
+        <CardTitle className="mt-1 text-base font-semibold">{title}</CardTitle>
         <p className="text-sm text-muted-foreground">{subtitle}</p>
       </CardHeader>
-      <CardContent className="space-y-4">{children}</CardContent>
+      <CardContent className="space-y-4 pt-5">{children}</CardContent>
     </Card>
   );
 }
@@ -913,14 +1036,18 @@ function audienceCopy(a: Audience): string {
 
 function PreflightBanner({
   loading,
+  retrying,
   error,
   readiness,
   isNoOffer,
+  onRetry,
 }: {
   loading: boolean;
+  retrying: boolean;
   error: string | null;
   readiness: ReadinessSnapshot | null;
   isNoOffer: boolean;
+  onRetry: () => void;
 }) {
   if (loading && !readiness) {
     return (
@@ -939,11 +1066,26 @@ function PreflightBanner({
       <Alert className="border-amber-300 bg-amber-50">
         <TriangleAlert className="size-4 text-amber-700" />
         <AlertTitle className="text-amber-900">
-          Could not check branch readiness
+          {retrying ? "Reconnecting to your branch..." : "Could not check branch readiness"}
         </AlertTitle>
-        <AlertDescription className="text-amber-900/80">
-          {error ||
-            "MIA could not verify your branch right now. Try refreshing in a moment."}
+        <AlertDescription className="text-amber-900/80 space-y-2">
+          <p>
+            {error ||
+              "MIA could not reach the readiness check (often during nightly database maintenance). This does not mean your ordering URL is missing."}
+          </p>
+          <p className="text-xs">
+            MIA will retry automatically for up to 30 minutes. You can also check again manually.
+          </p>
+          <Button type="button" variant="outline" size="sm" onClick={onRetry} disabled={loading || retrying}>
+            {retrying ? (
+              <>
+                <Loader2 className="mr-1.5 size-3.5 animate-spin" />
+                Checking again...
+              </>
+            ) : (
+              "Check again"
+            )}
+          </Button>
         </AlertDescription>
       </Alert>
     );
@@ -952,8 +1094,59 @@ function PreflightBanner({
   const url = readiness.ordering_url;
   const coupons = readiness.online_coupons;
 
+  if (url.status === "error") {
+    return (
+      <Alert className="border-amber-300 bg-amber-50">
+        {retrying ? (
+          <Loader2 className="size-4 animate-spin text-amber-700" />
+        ) : (
+          <TriangleAlert className="size-4 text-amber-700" />
+        )}
+        <AlertTitle className="text-amber-900">
+          {retrying
+            ? "Waiting for database — checking again..."
+            : "Temporary issue — not a missing URL"}
+        </AlertTitle>
+        <AlertDescription className="text-amber-900/80 space-y-2">
+          <p>
+            {url.reason ||
+              "restaurant_db is temporarily unreachable (common during nightly backups). Your ordering link is probably still fine."}
+          </p>
+          <p className="text-xs">
+            MIA retries automatically. Launch stays paused until the check succeeds.
+          </p>
+          <Button type="button" variant="outline" size="sm" onClick={onRetry} disabled={retrying}>
+            {retrying ? (
+              <>
+                <Loader2 className="mr-1.5 size-3.5 animate-spin" />
+                Checking again...
+              </>
+            ) : (
+              "Check again now"
+            )}
+          </Button>
+        </AlertDescription>
+      </Alert>
+    );
+  }
+
+  if (readiness.check_status === "stale_ok") {
+    return (
+      <Alert className="border-amber-200 bg-amber-50/80">
+        <TriangleAlert className="size-4 text-amber-700" />
+        <AlertTitle className="text-amber-900">Using last-known-good branch profile</AlertTitle>
+        <AlertDescription className="text-amber-900/80">
+          Database is in a short maintenance window, so MIA is using your cached ordering URL
+          {readiness.last_verified_at
+            ? ` (last verified ${readiness.last_verified_at})`
+            : ""}
+          . Coupons were refreshed from the API. You can launch; MIA will re-verify before send.
+        </AlertDescription>
+      </Alert>
+    );
+  }
+
   if (url.status !== "ok") {
-    // Hard block — no usable ordering URL means we'd ship a dead link.
     const title =
       url.status === "disabled"
         ? "Cannot launch — online ordering is turned off"
@@ -964,8 +1157,7 @@ function PreflightBanner({
         <AlertTitle>{title}</AlertTitle>
         <AlertDescription>
           {url.reason ||
-            "This branch has no active online ordering URL set up in the POS."}
-          {" "}
+            "This branch has no active online ordering URL set up in the POS."}{" "}
           <Link
             href="/studio/settings#branch-profile"
             className="font-medium underline underline-offset-2"
@@ -1012,7 +1204,7 @@ function PreflightBanner({
         </a>{" "}
         ·{" "}
         {coupons.count} active POS coupon{coupons.count === 1 ? "" : "s"}.
-        MIA will pick one automatically at send time.
+        Choose one below to attach it to this campaign.
       </AlertDescription>
     </Alert>
   );

@@ -15,10 +15,17 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { MotionInView } from "@/components/motion/primitives";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  InvestorCard,
+  InvestorCardContent,
+  InvestorCardHeader,
+  InvestorCardTitle,
+} from "@/components/ui/investor-card";
+import { EmailPreviewFrame, SmsPreviewFrame } from "@/components/ui/message-preview";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CustomerAuditTable } from "@/components/campaigns/customer-audit-table";
 import { StatusPill } from "@/components/campaigns/status-pill";
@@ -130,37 +137,44 @@ export function CampaignReview({ decision, campaign }: { decision: Decision; cam
 
   return (
     <div className="space-y-6">
-      <Card>
-        <CardContent className="flex flex-wrap items-start justify-between gap-3 p-5">
-          <div className="space-y-2">
-            <h2 className="text-lg font-semibold">{campaign.title}</h2>
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="outline">{campaign.branchName}</Badge>
-              <Badge variant="outline">
-                {formatRestaurantDateTime(campaign.createdAt, campaign.branchTimezone)}
-              </Badge>
-              <Badge variant="outline">
-                {campaign.audienceSize.toLocaleString()} guests analyzed
-              </Badge>
-              <StatusPill
-                status={
-                  approval === "approved"
-                    ? "approved_test"
-                    : approval === "rejected"
-                      ? "blocked"
-                      : campaign.status
-                }
-              />
+      <MotionInView>
+        <InvestorCard accent className="overflow-hidden">
+          <InvestorCardContent className="flex flex-wrap items-start justify-between gap-4 p-6">
+            <div className="space-y-3">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-primary/80">
+                Campaign review
+              </p>
+              <h2 className="text-xl font-semibold tracking-tight sm:text-2xl">{campaign.title}</h2>
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge variant="outline" className="rounded-full bg-background/80">
+                  {campaign.branchName}
+                </Badge>
+                <Badge variant="outline" className="rounded-full bg-background/80">
+                  {formatRestaurantDateTime(campaign.createdAt, campaign.branchTimezone)}
+                </Badge>
+                <Badge variant="outline" className="rounded-full bg-background/80">
+                  {campaign.audienceSize.toLocaleString()} guests analyzed
+                </Badge>
+                <StatusPill
+                  status={
+                    approval === "approved"
+                      ? "approved_test"
+                      : approval === "rejected"
+                        ? "blocked"
+                        : campaign.status
+                  }
+                />
+              </div>
             </div>
-          </div>
-          <ApprovalControls
-            approval={approval}
-            submitting={submitting}
-            onApprove={() => submitApproval("approve")}
-            onReject={() => submitApproval("reject")}
-          />
-        </CardContent>
-      </Card>
+            <ApprovalControls
+              approval={approval}
+              submitting={submitting}
+              onApprove={() => submitApproval("approve")}
+              onReject={() => submitApproval("reject")}
+            />
+          </InvestorCardContent>
+        </InvestorCard>
+      </MotionInView>
 
       {offerDiagnostic && (
         <Alert className="border-amber-300 bg-amber-50">
@@ -184,13 +198,16 @@ export function CampaignReview({ decision, campaign }: { decision: Decision; cam
         </Alert>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
-        <div className="space-y-4">
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-sm">Why MIA chose this</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3 text-sm">
+      <div className="grid gap-6 lg:grid-cols-[300px_1fr]">
+        <MotionInView>
+          <InvestorCard className="h-full">
+            <InvestorCardHeader className="border-b border-border/40 bg-muted/15 pb-4">
+              <InvestorCardTitle className="flex items-center gap-2">
+                <ShieldCheck className="size-4 text-primary" />
+                Why MIA chose this
+              </InvestorCardTitle>
+            </InvestorCardHeader>
+            <InvestorCardContent className="space-y-2.5 pt-4 text-sm">
               <Reason title="Offer" text={decision.offer?.description || "General invitation"} />
               <Reason
                 title="Order link"
@@ -218,95 +235,88 @@ export function CampaignReview({ decision, campaign }: { decision: Decision; cam
                 text={`${decision.segment?.customer_count || campaign.audienceSize} customers matched.`}
               />
               <Reason title="Safety" text="Customers do not receive messages from this screen." />
-            </CardContent>
-          </Card>
-        </div>
+            </InvestorCardContent>
+          </InvestorCard>
+        </MotionInView>
 
-        <Card>
-          <CardHeader className="flex flex-col gap-2 pb-3 sm:flex-row sm:items-center sm:justify-between">
-            <CardTitle className="text-sm">AI message preview</CardTitle>
-            <span className="text-xs text-muted-foreground">
-              Showing one of {samples.length} samples · full details in Excel
-            </span>
-          </CardHeader>
-          <CardContent>
-            {!sample ? (
-              <div className="rounded-md border border-border/60 bg-muted/40 p-8 text-center text-sm text-muted-foreground">
-                Message preview is not available yet.
+        <MotionInView>
+          <InvestorCard accent className="overflow-hidden">
+            <InvestorCardHeader className="border-b border-border/40 bg-muted/15">
+              <div>
+                <InvestorCardTitle>AI message preview</InvestorCardTitle>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Showing 1 of {samples.length} personalized samples · full list in Excel export
+                </p>
               </div>
-            ) : (
-              <Tabs value={tab} onValueChange={(v) => setTab(v as "sms" | "email")}>
-                <TabsList>
-                  <TabsTrigger value="sms">
-                    <MessageSquare className="mr-1.5 size-3.5" /> SMS
-                  </TabsTrigger>
-                  <TabsTrigger value="email">
-                    <Mail className="mr-1.5 size-3.5" /> Email
-                  </TabsTrigger>
-                </TabsList>
-                <TabsContent value="sms" className="mt-4 space-y-3">
-                  <div className="mx-auto max-w-sm rounded-2xl border bg-card p-4 shadow-sm">
-                    <p className="mb-2 text-center text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-                      SMS preview
-                    </p>
-                    <div className="rounded-2xl bg-primary px-4 py-3 text-sm text-primary-foreground">
-                      {sample.sms || sample.message}
+            </InvestorCardHeader>
+            <InvestorCardContent className="pt-5">
+              {!sample ? (
+                <div className="rounded-xl border border-dashed border-border bg-muted/30 p-10 text-center text-sm text-muted-foreground">
+                  Message preview is not available yet.
+                </div>
+              ) : (
+                <Tabs value={tab} onValueChange={(v) => setTab(v as "sms" | "email")}>
+                  <TabsList className="grid w-full max-w-xs grid-cols-2 rounded-xl bg-muted/50 p-1">
+                    <TabsTrigger value="sms" className="rounded-lg data-[state=active]:shadow-sm">
+                      <MessageSquare className="mr-1.5 size-3.5" /> SMS
+                    </TabsTrigger>
+                    <TabsTrigger value="email" className="rounded-lg data-[state=active]:shadow-sm">
+                      <Mail className="mr-1.5 size-3.5" /> Email
+                    </TabsTrigger>
+                  </TabsList>
+                  <TabsContent value="sms" className="mt-6 space-y-4">
+                    <SmsPreviewFrame message={sample.sms || sample.message || ""} />
+                    <div className="flex flex-wrap justify-center gap-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => copyText(sample.sms || sample.message || "", "sms")}
+                      >
+                        {copied === "sms" ? <Check className="mr-1.5 size-3.5" /> : <Copy className="mr-1.5 size-3.5" />}
+                        {copied === "sms" ? "Copied" : "Copy SMS"}
+                      </Button>
+                      <Button size="sm" onClick={() => sendTest("sms", sample)} disabled={sending === "sms"}>
+                        {sending === "sms" ? (
+                          <Loader2 className="mr-1.5 size-3.5 animate-spin" />
+                        ) : (
+                          <Send className="mr-1.5 size-3.5" />
+                        )}
+                        Send test SMS
+                      </Button>
                     </div>
-                  </div>
-                  <div className="flex flex-wrap justify-center gap-2">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => copyText(sample.sms || sample.message || "", "sms")}
-                    >
-                      {copied === "sms" ? <Check className="mr-1.5 size-3.5" /> : <Copy className="mr-1.5 size-3.5" />}
-                      {copied === "sms" ? "Copied" : "Copy SMS"}
-                    </Button>
-                    <Button size="sm" onClick={() => sendTest("sms", sample)} disabled={sending === "sms"}>
-                      {sending === "sms" ? (
-                        <Loader2 className="mr-1.5 size-3.5 animate-spin" />
-                      ) : (
-                        <Send className="mr-1.5 size-3.5" />
-                      )}
-                      Send test SMS
-                    </Button>
-                  </div>
-                </TabsContent>
-                <TabsContent value="email" className="mt-4 space-y-3">
-                  <div className="rounded-md border border-border bg-muted/40 p-3">
-                    <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Subject</p>
-                    <p className="mt-1 text-sm font-semibold">
-                      {sample.email_subject || "MIA campaign preview"}
-                    </p>
-                  </div>
-                  <iframe
-                    title="Email campaign preview"
-                    srcDoc={safeHtml(sample.email_html)}
-                    className="h-[540px] w-full rounded-md border border-border bg-white"
-                  />
-                  <div className="flex flex-wrap justify-center gap-2">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => copyText(sample.email_html || "", "email")}
-                    >
-                      {copied === "email" ? <Check className="mr-1.5 size-3.5" /> : <Copy className="mr-1.5 size-3.5" />}
-                      {copied === "email" ? "Copied" : "Copy HTML"}
-                    </Button>
-                    <Button size="sm" onClick={() => sendTest("email", sample)} disabled={sending === "email"}>
-                      {sending === "email" ? (
-                        <Loader2 className="mr-1.5 size-3.5 animate-spin" />
-                      ) : (
-                        <Send className="mr-1.5 size-3.5" />
-                      )}
-                      Send test email
-                    </Button>
-                  </div>
-                </TabsContent>
-              </Tabs>
-            )}
-          </CardContent>
-        </Card>
+                  </TabsContent>
+                  <TabsContent value="email" className="mt-6 space-y-4">
+                    <EmailPreviewFrame subject={sample.email_subject || "MIA campaign preview"}>
+                      <iframe
+                        title="Email campaign preview"
+                        srcDoc={safeHtml(sample.email_html)}
+                        className="h-[520px] w-full border-0 bg-white"
+                      />
+                    </EmailPreviewFrame>
+                    <div className="flex flex-wrap justify-center gap-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => copyText(sample.email_html || "", "email")}
+                      >
+                        {copied === "email" ? <Check className="mr-1.5 size-3.5" /> : <Copy className="mr-1.5 size-3.5" />}
+                        {copied === "email" ? "Copied" : "Copy HTML"}
+                      </Button>
+                      <Button size="sm" onClick={() => sendTest("email", sample)} disabled={sending === "email"}>
+                        {sending === "email" ? (
+                          <Loader2 className="mr-1.5 size-3.5 animate-spin" />
+                        ) : (
+                          <Send className="mr-1.5 size-3.5" />
+                        )}
+                        Send test email
+                      </Button>
+                    </div>
+                  </TabsContent>
+                </Tabs>
+              )}
+            </InvestorCardContent>
+          </InvestorCard>
+        </MotionInView>
       </div>
 
       <CustomerAuditTable decision={decision} branchTimezone={campaign.branchTimezone} />
@@ -316,9 +326,9 @@ export function CampaignReview({ decision, campaign }: { decision: Decision; cam
 
 function Reason({ title, text }: { title: string; text: string }) {
   return (
-    <div className="rounded-md border border-border/60 bg-muted/30 p-3">
-      <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{title}</p>
-      <p className="mt-1 text-sm">{text}</p>
+    <div className="rounded-xl border border-border/50 bg-background/60 p-3 transition hover:border-primary/20 hover:bg-muted/30">
+      <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">{title}</p>
+      <p className="mt-1.5 text-sm leading-relaxed">{text}</p>
     </div>
   );
 }
@@ -336,16 +346,16 @@ function ApprovalControls({
 }) {
   if (approval === "approved") {
     return (
-      <div className="flex items-center gap-2 rounded-md border border-emerald-500/30 bg-emerald-500/5 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-400">
-        <ShieldCheck className="size-4" />
+      <div className="flex items-center gap-2 rounded-xl border border-emerald-500/35 bg-gradient-to-br from-emerald-500/10 to-emerald-500/5 px-4 py-3 text-sm font-medium text-emerald-800 shadow-sm dark:text-emerald-300">
+        <ShieldCheck className="size-4 shrink-0" />
         Approved — queued for delivery under current safety mode
       </div>
     );
   }
   if (approval === "rejected") {
     return (
-      <div className="flex items-center gap-2 rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">
-        <X className="size-4" />
+      <div className="flex items-center gap-2 rounded-xl border border-destructive/35 bg-destructive/5 px-4 py-3 text-sm font-medium text-destructive shadow-sm">
+        <X className="size-4 shrink-0" />
         Rejected — MIA will not retry this exact campaign
       </div>
     );
@@ -362,7 +372,7 @@ function ApprovalControls({
   }
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Button variant="outline" disabled={submitting != null} onClick={onReject}>
+      <Button variant="outline" size="lg" disabled={submitting != null} onClick={onReject}>
         {submitting === "reject" ? (
           <Loader2 className="mr-1.5 size-4 animate-spin" />
         ) : (
@@ -370,13 +380,13 @@ function ApprovalControls({
         )}
         Reject
       </Button>
-      <Button disabled={submitting != null} onClick={onApprove}>
+      <Button size="lg" disabled={submitting != null} onClick={onApprove}>
         {submitting === "approve" ? (
           <Loader2 className="mr-1.5 size-4 animate-spin" />
         ) : (
           <ShieldCheck className="mr-1.5 size-4" />
         )}
-        Approve
+        Approve campaign
       </Button>
     </div>
   );

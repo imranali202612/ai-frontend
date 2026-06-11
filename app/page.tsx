@@ -23,6 +23,8 @@ import {
 
 import { Brand } from "@/components/app/brand";
 import { ThemeToggle } from "@/components/app/theme-toggle";
+import { ComparisonTable } from "@/components/marketing/comparison-table";
+import { FiveAgentsStrip } from "@/components/marketing/five-agents-strip";
 import { Button } from "@/components/ui/button";
 import { CountUp } from "@/components/ui/count-up";
 
@@ -30,7 +32,7 @@ export default function MarketingHome() {
   return (
     <div className="flex min-h-dvh flex-col">
       {/* HEADER */}
-      <header className="sticky top-0 z-30 border-b border-border/60 bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+      <header className="nav-glass sticky top-0 z-30">
         <div className="mx-auto flex h-20 max-w-6xl items-center justify-between px-4 sm:px-6">
           <Brand />
           <div className="flex items-center gap-2">
@@ -50,6 +52,7 @@ export default function MarketingHome() {
       <main className="flex-1">
         {/* HERO — side-by-side with product preview card */}
         <section className="relative overflow-hidden">
+          <div className="pointer-events-none absolute inset-0 -z-10 bg-mesh-chiron-light dark:bg-mesh-chiron" />
           <div className="pointer-events-none absolute inset-0 -z-10">
             <div className="absolute inset-x-0 top-[-10%] h-[44rem] bg-[radial-gradient(60%_55%_at_50%_0%,oklch(0.34_0.05_215/0.18),transparent_70%)] dark:bg-[radial-gradient(60%_55%_at_50%_0%,oklch(0.74_0.10_200/0.20),transparent_70%)]" />
             <Image
@@ -70,10 +73,9 @@ export default function MarketingHome() {
                 Autonomous restaurant intelligence
               </span>
               <h1 className="anim-fade-up delay-100 mt-6 max-w-2xl text-balance text-4xl font-semibold tracking-tight sm:text-5xl lg:text-6xl">
-                Stop watching empty seats.{" "}
-                <span className="bg-gradient-to-r from-primary to-[oklch(0.55_0.1_205)] bg-clip-text text-transparent">
-                  Fill them automatically.
-                </span>
+                <span className="gradient-text-brand">Faster</span> recovery.{" "}
+                <span className="gradient-text-brand">Smarter</span> guests.{" "}
+                <span className="gradient-text-brand">Five AI agents</span> on every slowdown.
               </h1>
               <p className="anim-fade-up delay-200 mt-5 max-w-xl text-pretty text-base text-muted-foreground sm:text-lg">
                 MIA learns your patterns, spots a slowdown the moment it starts, decides which guests to
@@ -98,7 +100,7 @@ export default function MarketingHome() {
             {/* Hero visual — product preview card */}
             <div className="anim-fade-up delay-200 relative">
               <div className="absolute -inset-6 -z-10 rounded-[2rem] bg-[radial-gradient(60%_60%_at_50%_50%,oklch(0.74_0.10_200/0.18),transparent_70%)] blur-2xl" />
-              <div className="relative overflow-hidden rounded-2xl border border-border/60 bg-card shadow-2xl shadow-primary/10">
+              <div className="glass-panel accent-glow relative overflow-hidden rounded-2xl shadow-2xl shadow-primary/10">
                 {/* Window chrome */}
                 <div className="flex items-center gap-1.5 border-b border-border/60 bg-muted/40 px-4 py-3">
                   <span className="size-2.5 rounded-full bg-rose-400/70" />
@@ -188,6 +190,8 @@ export default function MarketingHome() {
           </div>
         </section>
 
+        <FiveAgentsStrip />
+
         {/* TRUSTED BY — Innowi installed base credibility strip */}
         <section className="border-b border-border/60 bg-muted/20">
           <div className="mx-auto max-w-6xl px-4 py-10 text-center sm:px-6">
@@ -269,6 +273,8 @@ export default function MarketingHome() {
             />
           </div>
         </section>
+
+        <ComparisonTable />
 
         {/* CLOSED-LOOP ATTRIBUTION */}
         <section className="border-y border-border/60 bg-muted/20">
@@ -461,7 +467,7 @@ function FunnelBar({ label, value, tone }: { label: string; value: number; tone:
 
 function ComplianceTile({ icon, title, body }: { icon: React.ReactNode; title: string; body: string }) {
   return (
-    <div className="anim-fade-up rounded-xl border border-border/60 bg-card p-5 transition hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md">
+    <div className="glass-panel card-lift anim-fade-up rounded-xl p-5">
       <div className="mb-3 inline-flex size-8 items-center justify-center rounded-md bg-primary/10 text-primary">
         {icon}
       </div>
@@ -492,7 +498,7 @@ function AnimatedStat({
   // show the count animating up to `to`.
   const showRange = from > 0 && from < to;
   return (
-    <div className="anim-fade-up group relative flex flex-col gap-3 overflow-hidden rounded-2xl border border-border/60 bg-card p-7 transition duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-xl hover:shadow-primary/5">
+    <div className="glass-panel card-lift anim-fade-up group relative flex flex-col gap-3 overflow-hidden rounded-2xl p-7">
       <div className="absolute inset-x-0 -top-1 h-1 bg-gradient-to-r from-primary via-[oklch(0.55_0.1_205)] to-[oklch(0.74_0.1_200)] opacity-0 transition group-hover:opacity-100" />
       <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
         <span className="grid size-7 place-items-center rounded-lg bg-gradient-to-br from-primary to-[oklch(0.55_0.1_205)] text-primary-foreground shadow-sm">
@@ -523,7 +529,7 @@ function AnimatedStat({
 
 function Feature({ icon, title, body }: { icon: React.ReactNode; title: string; body: string }) {
   return (
-    <div className="group anim-fade-up rounded-xl border border-border/60 bg-card p-6 transition duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md">
+    <div className="glass-panel card-lift group anim-fade-up rounded-xl p-6">
       <div className="mb-4 inline-flex size-11 items-center justify-center rounded-lg bg-primary/10 text-primary transition-transform duration-300 group-hover:scale-110">
         {icon}
       </div>

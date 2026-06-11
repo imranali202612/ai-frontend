@@ -50,7 +50,13 @@ interface Readiness {
   ready_to_launch: boolean;
   warnings: string[];
   coupon_source_error?: string;
+  check_status?: "ok" | "stale_ok" | "transient";
+  last_verified_at?: string;
 }
+
+const PROFILE_RETRY_MS = [
+  5_000, 10_000, 15_000, 30_000, 60_000, 120_000, 300_000, 600_000, 1_800_000,
+] as const;
 
 /**
  * Studio Settings -> Branch Profile.
@@ -70,14 +76,28 @@ interface Readiness {
  * don't write back to restaurant_db from MIA). The Refresh button
  * re-runs the readiness check after a POS change.
  */
+function isTransientProfile(snapshot: Readiness | null, fetchError: string | null): boolean {
+  if (fetchError) return true;
+  if (!snapshot) return false;
+  return (
+    snapshot.ordering_url.status === "error" || snapshot.check_status === "transient"
+  );
+}
+
 export function BranchProfileCard({ branchId }: { branchId: string | number }) {
   const [data, setData] = useState<Readiness | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [retrying, setRetrying] = useState(false);
 
-  const load = async () => {
-    setLoading(true);
-    setError(null);
+  const load = async (opts?: { background?: boolean }) => {
+    const background = Boolean(opts?.background);
+    if (!background) {
+      setLoading(true);
+      setError(null);
+    } else {
+      setRetrying(true);
+    }
     try {
       const res = await fetch(
         `/api/proxy/branches/${encodeURIComponent(String(branchId))}/campaign-readiness`,
@@ -88,10 +108,14 @@ export function BranchProfileCard({ branchId }: { branchId: string | number }) {
       }
       const body = (await res.json()) as Readiness;
       setData(body);
+      setError(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      if (!background) {
+        setError(e instanceof Error ? e.message : String(e));
+      }
     } finally {
-      setLoading(false);
+      if (!background) setLoading(false);
+      setRetrying(false);
     }
   };
 
@@ -100,13 +124,24 @@ export function BranchProfileCard({ branchId }: { branchId: string | number }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [branchId]);
 
+  useEffect(() => {
+    if (!isTransientProfile(data, error)) return;
+    const timers = PROFILE_RETRY_MS.map((ms) =>
+      setTimeout(() => void load({ background: true }), ms),
+    );
+    return () => timers.forEach(clearTimeout);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data?.ordering_url.status, data?.check_status, error, branchId]);
+
   const url = data?.ordering_url;
   const coupons = data?.online_coupons;
   const ready = Boolean(data?.ready_to_launch);
+  const staleOk = data?.check_status === "stale_ok";
+  const transient = isTransientProfile(data, error);
 
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0">
+    <Card className="overflow-hidden rounded-2xl border-border/50 shadow-sm">
+      <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0 border-b border-border/40 bg-muted/20">
         <div>
           <CardTitle className="text-sm">Branch Profile</CardTitle>
           <CardDescription className="text-xs">
@@ -118,22 +153,34 @@ export function BranchProfileCard({ branchId }: { branchId: string | number }) {
         <div className="flex items-center gap-2">
           {data && !loading && (
             <Badge
-              variant={ready ? "default" : "destructive"}
+              variant={ready ? "default" : transient ? "outline" : "destructive"}
               className={
                 ready
-                  ? "bg-emerald-100 text-emerald-800 hover:bg-emerald-100"
-                  : ""
+                  ? staleOk
+                    ? "bg-amber-100 text-amber-900 hover:bg-amber-100"
+                    : "bg-emerald-100 text-emerald-800 hover:bg-emerald-100"
+                  : transient
+                    ? "border-amber-300 bg-amber-50 text-amber-900"
+                    : ""
               }
             >
-              {ready ? "Ready to launch" : "Setup required"}
+              {ready
+                ? staleOk
+                  ? "Ready (cached)"
+                  : "Ready to launch"
+                : transient
+                  ? retrying
+                    ? "Reconnecting..."
+                    : "Checking..."
+                  : "Setup required"}
             </Badge>
           )}
           <Button
             type="button"
             variant="ghost"
             size="sm"
-            onClick={load}
-            disabled={loading}
+            onClick={() => void load()}
+            disabled={loading || retrying}
             aria-label="Refresh branch profile"
           >
             {loading ? (
@@ -154,11 +201,45 @@ export function BranchProfileCard({ branchId }: { branchId: string | number }) {
         )}
 
         {error && (
-          <Alert variant="destructive">
-            <AlertCircle className="h-4 w-4" />
-            <AlertTitle>Could not check branch readiness</AlertTitle>
-            <AlertDescription>
-              {error}. Try refreshing in a moment.
+          <Alert className="border-amber-300 bg-amber-50">
+            <TriangleAlert className="h-4 w-4 text-amber-700" />
+            <AlertTitle className="text-amber-900">
+              {retrying ? "Reconnecting to your branch..." : "Could not check branch readiness"}
+            </AlertTitle>
+            <AlertDescription className="space-y-2 text-amber-900/80">
+              <p>
+                {error}. This is usually a brief database maintenance window — not a missing
+                ordering URL.
+              </p>
+              <p className="text-xs">MIA retries automatically. You can also refresh manually.</p>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => void load()}
+                disabled={loading || retrying}
+              >
+                {retrying ? (
+                  <>
+                    <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                    Checking again...
+                  </>
+                ) : (
+                  "Check again"
+                )}
+              </Button>
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {data && staleOk && (
+          <Alert className="border-amber-200 bg-amber-50/80">
+            <TriangleAlert className="h-4 w-4 text-amber-700" />
+            <AlertTitle className="text-amber-900">Using last-known-good profile</AlertTitle>
+            <AlertDescription className="text-amber-900/80">
+              Database is in a short maintenance window. MIA is using your cached ordering URL
+              {data.last_verified_at ? ` (last verified ${data.last_verified_at})` : ""}. Coupons
+              were refreshed from the API.
             </AlertDescription>
           </Alert>
         )}

@@ -11,11 +11,11 @@ interface AppShellProps {
 
 export function AppShell({ user, children }: AppShellProps) {
   return (
-    <div className="flex min-h-dvh w-full">
+    <div className="flex min-h-dvh w-full bg-background">
       <SideNav user={user} />
       <div className="flex min-w-0 flex-1 flex-col">
         <TopNav user={user} />
-        <main className="flex-1 overflow-x-hidden bg-muted/20 px-4 py-6 lg:px-8 lg:py-8">
+        <main className="studio-main flex-1 overflow-x-hidden px-4 py-6 lg:px-8 lg:py-10">
           <div className="mx-auto w-full max-w-6xl">{children}</div>
         </main>
       </div>

@@ -11,7 +11,13 @@ import { CampaignsRefreshButton } from "@/components/campaigns/refresh-button";
 import { StatusPill } from "@/components/campaigns/status-pill";
 import { TodayPlanCard } from "@/components/campaigns/today-plan-card";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  InvestorCard,
+  InvestorCardContent,
+  InvestorCardHeader,
+  InvestorCardTitle,
+} from "@/components/ui/investor-card";
+import { MetricTile } from "@/components/ui/metric-tile";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requireRole } from "@/lib/auth/session";
 import {
@@ -23,7 +29,6 @@ import { GeneratingBanner } from "@/components/campaigns/generating-banner";
 import { fetchPendingDecisions, type PendingDecisionsResponse } from "@/lib/api/pending-decisions";
 import { fetchTodayPlan, type TodayPlan } from "@/lib/api/today-plan";
 import { safeFetch } from "@/lib/api/client";
-import { CountUp } from "@/components/ui/count-up";
 import { formatNumber, formatRestaurantDateTime } from "@/lib/utils/format";
 
 export const dynamic = "force-dynamic";
@@ -114,27 +119,27 @@ export default async function StudioCampaignsPage() {
         </div>
       )}
 
-      <div className="stagger-children mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <MetricCard
+      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <MetricTile
           label="Total campaigns"
           value={workspace.metrics.totalCampaigns}
           icon={<Megaphone className="size-4" />}
           tone="primary"
           highlight
         />
-        <MetricCard
+        <MetricTile
           label="Ready for review"
           value={workspace.metrics.readyForReview}
           icon={<Building2 className="size-4" />}
           tone="warn"
         />
-        <MetricCard
+        <MetricTile
           label="Audience analyzed"
           value={workspace.metrics.audienceAnalyzed}
           icon={<Users className="size-4" />}
           tone="info"
         />
-        <MetricCard
+        <MetricTile
           label="Active restaurants"
           value={workspace.metrics.activeRestaurants}
           icon={<BarChart3 className="size-4" />}
@@ -142,44 +147,44 @@ export default async function StudioCampaignsPage() {
         />
       </div>
 
-      <Card className="anim-fade-up mt-6">
-        <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-2">
-            <span className="grid size-7 place-items-center rounded-md bg-primary/10 text-primary">
-              <Building2 className="size-3.5" />
+      <InvestorCard accent className="mt-6">
+        <InvestorCardHeader>
+          <div className="flex items-center gap-3">
+            <span className="grid size-9 place-items-center rounded-xl bg-primary/10 text-primary shadow-sm ring-1 ring-primary/15">
+              <Building2 className="size-4" />
             </span>
-            <CardTitle className="text-base font-semibold">Ready for review</CardTitle>
+            <InvestorCardTitle>Ready for review</InvestorCardTitle>
           </div>
-          <span className="text-xs text-muted-foreground">
+          <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
             {ready.length} {ready.length === 1 ? "campaign" : "campaigns"}
           </span>
-        </CardHeader>
-        <CardContent className="px-0">
+        </InvestorCardHeader>
+        <InvestorCardContent className="px-0 pt-0">
           {ready.length === 0 ? (
             <ReadyEmptyState hasOthers={others.length > 0} hasGenerating={hasGenerating} />
           ) : (
             <CampaignsTable campaigns={ready} />
           )}
-        </CardContent>
-      </Card>
+        </InvestorCardContent>
+      </InvestorCard>
 
       {others.length > 0 && (
-        <Card className="anim-fade-up delay-100 mt-6">
-          <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-2">
-              <span className="grid size-7 place-items-center rounded-md bg-muted text-muted-foreground">
-                <Megaphone className="size-3.5" />
+        <InvestorCard className="mt-6">
+          <InvestorCardHeader>
+            <div className="flex items-center gap-3">
+              <span className="grid size-9 place-items-center rounded-xl bg-muted text-muted-foreground">
+                <Megaphone className="size-4" />
               </span>
-              <CardTitle className="text-base font-semibold">All campaigns</CardTitle>
+              <InvestorCardTitle>All campaigns</InvestorCardTitle>
             </div>
-            <span className="text-xs text-muted-foreground">
+            <span className="max-w-xs text-right text-xs text-muted-foreground">
               {others.length} {others.length === 1 ? "campaign" : "campaigns"} · includes generating, skipped, and blocked
             </span>
-          </CardHeader>
-          <CardContent className="px-0">
+          </InvestorCardHeader>
+          <InvestorCardContent className="px-0 pt-0">
             <CampaignsTable campaigns={others} showStatusHelp />
-          </CardContent>
-        </Card>
+          </InvestorCardContent>
+        </InvestorCard>
       )}
     </>
   );
@@ -194,7 +199,7 @@ function CampaignsTable({
 }) {
   return (
     <div className="overflow-x-auto">
-      <Table>
+      <Table className="investor-table">
         <TableHeader>
           <TableRow className="border-b border-border/60">
             <TableHead className="min-w-[260px]">Campaign</TableHead>
@@ -312,73 +317,3 @@ function statusHelpText(status: BusinessCampaignStatus): string {
   }
 }
 
-function MetricCard({
-  icon,
-  label,
-  value,
-  tone = "primary",
-  highlight,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: number;
-  tone?: "primary" | "info" | "good" | "warn";
-  highlight?: boolean;
-}) {
-  // Per-tone gradient + icon glow. Pulled apart from the simple solid-fill
-  // version so each tile feels like its own colour story instead of four
-  // identical tiles in different hues.
-  const toneStyle: Record<
-    NonNullable<typeof tone>,
-    { card: string; iconBg: string; iconRing: string; valueGrad: string }
-  > = {
-    primary: {
-      card: "bg-gradient-to-br from-primary/[0.08] via-card to-card",
-      iconBg: "bg-gradient-to-br from-primary to-[oklch(0.55_0.1_205)] text-primary-foreground",
-      iconRing: "ring-primary/20",
-      valueGrad: "bg-gradient-to-br from-primary to-[oklch(0.45_0.08_210)] bg-clip-text text-transparent",
-    },
-    info: {
-      card: "bg-gradient-to-br from-sky-500/[0.08] via-card to-card",
-      iconBg: "bg-gradient-to-br from-sky-500 to-sky-600 text-white",
-      iconRing: "ring-sky-500/20",
-      valueGrad: "bg-gradient-to-br from-sky-600 to-sky-800 bg-clip-text text-transparent dark:from-sky-300 dark:to-sky-100",
-    },
-    good: {
-      card: "bg-gradient-to-br from-emerald-500/[0.08] via-card to-card",
-      iconBg: "bg-gradient-to-br from-emerald-500 to-emerald-600 text-white",
-      iconRing: "ring-emerald-500/20",
-      valueGrad:
-        "bg-gradient-to-br from-emerald-600 to-emerald-800 bg-clip-text text-transparent dark:from-emerald-300 dark:to-emerald-100",
-    },
-    warn: {
-      card: "bg-gradient-to-br from-amber-500/[0.08] via-card to-card",
-      iconBg: "bg-gradient-to-br from-amber-500 to-orange-500 text-white",
-      iconRing: "ring-amber-500/20",
-      valueGrad:
-        "bg-gradient-to-br from-amber-600 to-orange-700 bg-clip-text text-transparent dark:from-amber-300 dark:to-orange-200",
-    },
-  };
-  const t = toneStyle[tone];
-  return (
-    <Card
-      className={`anim-fade-up card-lift relative overflow-hidden ${t.card} ${
-        highlight ? "accent-glow border-primary/20" : ""
-      }`}
-    >
-      <CardContent className="flex items-start justify-between gap-3 p-4">
-        <div className="min-w-0">
-          <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{label}</p>
-          <p className={`mt-1.5 text-3xl font-bold tabular-nums tracking-tight ${t.valueGrad}`}>
-            <CountUp value={value} />
-          </p>
-        </div>
-        <div
-          className={`grid size-10 shrink-0 place-items-center rounded-xl shadow-md shadow-black/5 ring-1 ${t.iconBg} ${t.iconRing}`}
-        >
-          {icon}
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
