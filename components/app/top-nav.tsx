@@ -7,7 +7,6 @@ import { useState } from "react";
 
 import { Brand } from "@/components/app/brand";
 import { SignOutButton } from "@/components/app/sign-out-button";
-import { ThemeToggle } from "@/components/app/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { navForRole } from "@/components/app/nav-config";
@@ -84,10 +83,6 @@ export function TopNav({ user }: { user: SessionUser }) {
 
       <div className="flex flex-1 items-center gap-3">
         <Brand href={user.role === "admin" ? "/admin" : "/studio"} className="lg:hidden" />
-      </div>
-
-      <div className="ml-auto flex items-center gap-2">
-        <ThemeToggle />
       </div>
     </header>
   );

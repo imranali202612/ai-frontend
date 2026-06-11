@@ -22,7 +22,6 @@ import {
 } from "lucide-react";
 
 import { Brand } from "@/components/app/brand";
-import { ThemeToggle } from "@/components/app/theme-toggle";
 import { ComparisonTable } from "@/components/marketing/comparison-table";
 import { FiveAgentsStrip } from "@/components/marketing/five-agents-strip";
 import { Button } from "@/components/ui/button";
@@ -36,7 +35,6 @@ export default function MarketingHome() {
         <div className="mx-auto flex h-20 max-w-6xl items-center justify-between px-4 sm:px-6">
           <Brand />
           <div className="flex items-center gap-2">
-            <ThemeToggle />
             <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
               <Link href="/login">Sign in</Link>
             </Button>

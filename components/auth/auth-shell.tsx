@@ -4,7 +4,6 @@ import Link from "next/link";
 import { BrainCircuit, HeartHandshake, ShieldCheck, TrendingUp } from "lucide-react";
 
 import { Brand } from "@/components/app/brand";
-import { ThemeToggle } from "@/components/app/theme-toggle";
 import {
   InvestorCard,
   InvestorCardContent,
@@ -34,7 +33,6 @@ export function AuthShell({ title, subtitle, footer, children }: AuthShellProps)
 
         <div className="relative flex items-center justify-between">
           <Brand href="/" compact />
-          <ThemeToggle />
         </div>
 
         <div className="relative flex flex-1 items-center py-10">
