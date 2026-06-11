@@ -119,7 +119,7 @@ export default async function StudioCampaignsPage() {
         </div>
       )}
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="anim-fade-up delay-100 mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <MetricTile
           label="Total campaigns"
           value={workspace.metrics.totalCampaigns}
@@ -147,7 +147,7 @@ export default async function StudioCampaignsPage() {
         />
       </div>
 
-      <InvestorCard accent className="mt-6">
+      <InvestorCard accent className="anim-fade-up delay-200 mt-6">
         <InvestorCardHeader>
           <div className="flex items-center gap-3">
             <span className="grid size-9 place-items-center rounded-xl bg-primary/10 text-primary shadow-sm ring-1 ring-primary/15">

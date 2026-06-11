@@ -10,9 +10,11 @@ interface BrandProps {
   variant?: "compact" | "full";
   /** Sidebar-sized wordmark (matches investor nav mockup). */
   compact?: boolean;
+  /** Explicit logo height override (Tailwind h-* class). Wins over compact. */
+  heightClass?: string;
 }
 
-export function Brand({ href = "/", className, variant = "compact", compact = false }: BrandProps) {
+export function Brand({ href = "/", className, variant = "compact", compact = false, heightClass }: BrandProps) {
   if (variant === "full") {
     return (
       <Link href={href} className={cn("inline-flex items-center", className)} aria-label="MIA Studio">
@@ -36,7 +38,7 @@ export function Brand({ href = "/", className, variant = "compact", compact = fa
     );
   }
 
-  const logoHeight = compact ? "h-9" : "h-14";
+  const logoHeight = heightClass ?? (compact ? "h-9" : "h-14");
 
   return (
     <Link

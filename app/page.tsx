@@ -1,5 +1,4 @@
 import Link from "next/link";
-import Image from "next/image";
 import {
   ArrowRight,
   BadgeDollarSign,
@@ -53,15 +52,6 @@ export default function MarketingHome() {
           <div className="pointer-events-none absolute inset-0 -z-10 bg-mesh-chiron-light dark:bg-mesh-chiron" />
           <div className="pointer-events-none absolute inset-0 -z-10">
             <div className="absolute inset-x-0 top-[-10%] h-[44rem] bg-[radial-gradient(60%_55%_at_50%_0%,var(--halo-primary),transparent_70%)] dark:bg-[radial-gradient(60%_55%_at_50%_0%,var(--halo-brand),transparent_70%)]" />
-            <Image
-              src="/brand/mia-monogram.png"
-              alt=""
-              aria-hidden
-              width={1024}
-              height={682}
-              priority
-              className="anim-float-soft pointer-events-none absolute -right-44 top-12 h-[28rem] w-auto opacity-[0.045] dark:opacity-[0.07]"
-            />
           </div>
 
           <div className="mx-auto grid max-w-6xl gap-12 px-4 py-20 sm:px-6 sm:py-24 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">

@@ -82,12 +82,14 @@ const CATEGORY_ACCENT: Record<string, string> = {
 };
 
 export function HowMiaWorksStrip({ branchId }: { branchId?: number | string | null }) {
-  const [open, setOpen] = useState<boolean>(true);
+  // Collapsed by default so the dashboard leads with campaigns + approvals,
+  // not an 8-signal explainer. Remembers if the operator chooses to expand it.
+  const [open, setOpen] = useState<boolean>(false);
 
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem(STORAGE_KEY);
-      if (saved === "false") setOpen(false);
+      if (saved === "true") setOpen(true);
     } catch {
       /* localStorage may be unavailable */
     }

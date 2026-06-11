@@ -22,17 +22,9 @@ export function AuthShell({ title, subtitle, footer, children }: AuthShellProps)
       {/* LEFT — pale workspace + sign-in */}
       <div className="relative flex flex-col overflow-hidden px-6 py-8 sm:px-10 lg:px-14">
         <div className="pointer-events-none absolute inset-0 -z-10 bg-mesh-chiron-light dark:bg-mesh-chiron" />
-        <Image
-          src="/brand/mia-monogram.png"
-          alt=""
-          aria-hidden
-          width={1024}
-          height={682}
-          className="anim-float-soft pointer-events-none absolute -left-24 top-8 h-72 w-auto opacity-[0.04] dark:opacity-[0.06]"
-        />
 
         <div className="relative flex items-center justify-between">
-          <Brand href="/" compact />
+          <Brand href="/" heightClass="h-11" />
         </div>
 
         <div className="relative flex flex-1 items-center py-10">
@@ -74,14 +66,9 @@ export function AuthShell({ title, subtitle, footer, children }: AuthShellProps)
       {/* RIGHT — Chiron mesh hero (investor story) */}
       <aside className="relative hidden overflow-hidden lg:block">
         <div className="pointer-events-none absolute inset-0 bg-mesh-chiron" />
-        <Image
-          src="/brand/mia-monogram.png"
-          alt=""
-          aria-hidden
-          width={1024}
-          height={682}
-          className="anim-float-soft pointer-events-none absolute -right-24 -top-12 h-80 w-auto opacity-[0.07]"
-        />
+        {/* Soft brand glow instead of a literal watermark — cleaner. */}
+        <div className="pointer-events-none absolute -right-32 -top-24 h-96 w-96 rounded-full bg-brand-bright/10 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 -left-16 h-80 w-80 rounded-full bg-brand/10 blur-3xl" />
 
         <div className="relative flex h-full flex-col justify-between p-12 text-white">
           <Link href="/" aria-label="MIA by Innowi" className="anim-fade-up flex flex-col gap-2">
