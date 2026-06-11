@@ -74,7 +74,7 @@ export function SideNav({ user }: { user: SessionUser }) {
 
       <div className="shrink-0 border-t border-border/40 p-4">
         <div className="mb-3 flex items-center gap-3 rounded-xl bg-muted/40 px-3 py-2.5">
-          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-primary to-[oklch(0.45_0.08_210)] text-sm font-semibold text-primary-foreground shadow-sm">
+          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-primary to-brand text-sm font-semibold text-primary-foreground shadow-sm">
             {(user.name || user.email).slice(0, 1).toUpperCase()}
           </span>
           <span className="min-w-0 flex-1">

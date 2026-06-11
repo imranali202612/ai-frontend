@@ -14,7 +14,7 @@ const TONE: Record<
 > = {
   primary: {
     card: "from-primary/[0.06] via-card to-card",
-    icon: "bg-gradient-to-br from-primary to-[oklch(0.45_0.08_210)] text-primary-foreground shadow-primary/20",
+    icon: "bg-gradient-to-br from-primary to-brand text-primary-foreground shadow-primary/20",
     value: "gradient-text-brand",
   },
   info: {

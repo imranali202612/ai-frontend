@@ -85,7 +85,7 @@ export function AudienceSuggestions({ branchId }: { branchId: string }) {
     <Card className="overflow-hidden border-primary/20 bg-gradient-to-br from-primary/[0.04] via-background to-background">
       <CardHeader className="flex flex-row items-center justify-between border-b border-border/60 pb-4">
         <CardTitle className="flex items-center gap-2 text-base font-semibold">
-          <span className="grid size-8 place-items-center rounded-lg bg-gradient-to-br from-primary to-[oklch(0.55_0.1_205)] text-primary-foreground">
+          <span className="grid size-8 place-items-center rounded-lg bg-gradient-to-br from-primary to-brand text-primary-foreground">
             <Lightbulb className="size-4" />
           </span>
           Smart suggestions for your next campaign

@@ -47,16 +47,16 @@ export function Brand({ href = "/", className, variant = "compact", compact = fa
       <Image
         src="/brand/mia-wordmark-light.png"
         alt="MIA"
-        width={1024}
-        height={682}
+        width={484}
+        height={181}
         priority
         className={cn("block w-auto dark:hidden", logoHeight)}
       />
       <Image
         src="/brand/mia-wordmark-dark.png"
         alt="MIA"
-        width={1024}
-        height={682}
+        width={484}
+        height={181}
         priority
         className={cn("hidden w-auto dark:block", logoHeight)}
       />

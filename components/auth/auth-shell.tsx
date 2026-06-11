@@ -84,18 +84,18 @@ export function AuthShell({ title, subtitle, footer, children }: AuthShellProps)
         />
 
         <div className="relative flex h-full flex-col justify-between p-12 text-white">
-          <Link href="/" aria-label="MIA by Innowi" className="anim-fade-up inline-flex items-center gap-3">
+          <Link href="/" aria-label="MIA by Innowi" className="anim-fade-up flex flex-col gap-2">
             <Image
-              src="/brand/mia-wordmark-dark.png"
-              alt="MIA"
-              width={1024}
-              height={682}
+              src="/brand/mia-lockup-dark.png"
+              alt="MIA — Autonomous Intelligence For Restaurants"
+              width={1142}
+              height={201}
               priority
-              className="h-20 w-auto"
+              className="h-14 w-auto"
             />
-            <span className="flex flex-col leading-tight">
-              <span className="h-px w-8 bg-primary/60" aria-hidden />
-              <span className="mt-1 text-xs font-medium uppercase tracking-[0.2em] text-primary">
+            <span className="inline-flex items-center gap-2">
+              <span className="h-px w-8 bg-brand-bright/60" aria-hidden />
+              <span className="text-xs font-medium uppercase tracking-[0.2em] text-brand-bright">
                 by Innowi
               </span>
             </span>
@@ -103,12 +103,12 @@ export function AuthShell({ title, subtitle, footer, children }: AuthShellProps)
 
           <div className="anim-fade-up delay-200 space-y-8">
             <div className="space-y-4">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-[11px] font-medium uppercase tracking-wider text-primary">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-bright/30 bg-brand-bright/10 px-3 py-1 text-[11px] font-medium uppercase tracking-wider text-brand-bright">
                 <BrainCircuit className="size-3" />
                 Autonomous restaurant intelligence
               </span>
               <h2 className="max-w-md text-balance text-3xl font-semibold leading-tight text-white">
-                Up to <span className="gradient-text-brand">35% more covers</span> when business slows
+                Up to <span className="gradient-text-brand-dark">35% more covers</span> when business slows
                 down.
               </h2>
               <p className="max-w-md text-sm leading-relaxed text-white/70">
@@ -157,7 +157,7 @@ function Pillar({
 }) {
   return (
     <li className="glass-panel flex items-start gap-3 rounded-xl p-3.5">
-      <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-primary/15 text-primary">
+      <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-brand-bright/15 text-brand-bright">
         {icon}
       </span>
       <div className="space-y-0.5">

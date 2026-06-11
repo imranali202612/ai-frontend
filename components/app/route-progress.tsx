@@ -67,7 +67,7 @@ export function RouteProgress() {
   return (
     <div className="pointer-events-none fixed inset-x-0 top-0 z-[100] h-0.5 bg-transparent">
       <div
-        className="h-full bg-gradient-to-r from-primary via-[oklch(0.55_0.1_205)] to-[oklch(0.74_0.1_200)] shadow-[0_0_8px_oklch(0.74_0.1_200/0.6)] transition-[width,opacity] duration-200 ease-out"
+        className="h-full bg-gradient-to-r from-primary via-brand to-brand-bright shadow-[0_0_8px_var(--brand-glow)] transition-[width,opacity] duration-200 ease-out"
         style={{ width: `${progress}%`, opacity: progress >= 100 ? 0 : 1 }}
       />
     </div>

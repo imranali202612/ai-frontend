@@ -6,7 +6,7 @@ import { MotionFloat, MotionInView, MotionItem, MotionStagger } from "@/componen
 import { GlassCard } from "@/components/ui/glass-card";
 
 const AGENTS = [
-  { name: "Detect", role: "Trigger radar", icon: Radar, tone: "from-sky-500/25 to-cyan-500/10" },
+  { name: "Detect", role: "Trigger radar", icon: Radar, tone: "from-brand/25 to-brand-bright/10" },
   { name: "Decide", role: "RFM intelligence", icon: BrainCircuit, tone: "from-indigo-500/25 to-violet-500/10" },
   { name: "Draft", role: "Content writer", icon: Wand2, tone: "from-emerald-500/25 to-teal-500/10" },
   { name: "Offer", role: "Coupon selector", icon: Coins, tone: "from-amber-500/25 to-orange-500/10" },

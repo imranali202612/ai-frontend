@@ -430,8 +430,8 @@ function KpiTile({
   const tone: Record<string, { card: string; icon: string; text: string }> = {
     primary: {
       card: "bg-gradient-to-br from-primary/[0.08] via-card to-card border-primary/20",
-      icon: "bg-gradient-to-br from-primary to-[oklch(0.55_0.1_205)] text-primary-foreground",
-      text: "bg-gradient-to-br from-primary to-[oklch(0.45_0.08_210)] bg-clip-text text-transparent",
+      icon: "bg-gradient-to-br from-primary to-brand text-primary-foreground",
+      text: "bg-gradient-to-br from-primary to-brand bg-clip-text text-transparent",
     },
     good: {
       card: "bg-gradient-to-br from-emerald-500/[0.08] via-card to-card border-emerald-500/20",

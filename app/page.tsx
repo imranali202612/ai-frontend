@@ -52,7 +52,7 @@ export default function MarketingHome() {
         <section className="relative overflow-hidden">
           <div className="pointer-events-none absolute inset-0 -z-10 bg-mesh-chiron-light dark:bg-mesh-chiron" />
           <div className="pointer-events-none absolute inset-0 -z-10">
-            <div className="absolute inset-x-0 top-[-10%] h-[44rem] bg-[radial-gradient(60%_55%_at_50%_0%,oklch(0.34_0.05_215/0.18),transparent_70%)] dark:bg-[radial-gradient(60%_55%_at_50%_0%,oklch(0.74_0.10_200/0.20),transparent_70%)]" />
+            <div className="absolute inset-x-0 top-[-10%] h-[44rem] bg-[radial-gradient(60%_55%_at_50%_0%,var(--halo-primary),transparent_70%)] dark:bg-[radial-gradient(60%_55%_at_50%_0%,var(--halo-brand),transparent_70%)]" />
             <Image
               src="/brand/mia-monogram.png"
               alt=""
@@ -97,7 +97,7 @@ export default function MarketingHome() {
 
             {/* Hero visual — product preview card */}
             <div className="anim-fade-up delay-200 relative">
-              <div className="absolute -inset-6 -z-10 rounded-[2rem] bg-[radial-gradient(60%_60%_at_50%_50%,oklch(0.74_0.10_200/0.18),transparent_70%)] blur-2xl" />
+              <div className="absolute -inset-6 -z-10 rounded-[2rem] bg-[radial-gradient(60%_60%_at_50%_50%,var(--halo-brand),transparent_70%)] blur-2xl" />
               <div className="glass-panel accent-glow relative overflow-hidden rounded-2xl shadow-2xl shadow-primary/10">
                 {/* Window chrome */}
                 <div className="flex items-center gap-1.5 border-b border-border/60 bg-muted/40 px-4 py-3">
@@ -497,14 +497,14 @@ function AnimatedStat({
   const showRange = from > 0 && from < to;
   return (
     <div className="glass-panel card-lift anim-fade-up group relative flex flex-col gap-3 overflow-hidden rounded-2xl p-7">
-      <div className="absolute inset-x-0 -top-1 h-1 bg-gradient-to-r from-primary via-[oklch(0.55_0.1_205)] to-[oklch(0.74_0.1_200)] opacity-0 transition group-hover:opacity-100" />
+      <div className="absolute inset-x-0 -top-1 h-1 bg-gradient-to-r from-primary via-brand to-brand-bright opacity-0 transition group-hover:opacity-100" />
       <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-        <span className="grid size-7 place-items-center rounded-lg bg-gradient-to-br from-primary to-[oklch(0.55_0.1_205)] text-primary-foreground shadow-sm">
+        <span className="grid size-7 place-items-center rounded-lg bg-gradient-to-br from-primary to-brand text-primary-foreground shadow-sm">
           {icon}
         </span>
         {label}
       </div>
-      <p className="bg-gradient-to-br from-primary to-[oklch(0.45_0.08_210)] bg-clip-text text-4xl font-bold tracking-tight tabular-nums text-transparent sm:text-5xl">
+      <p className="bg-gradient-to-br from-primary to-brand bg-clip-text text-4xl font-bold tracking-tight tabular-nums text-transparent sm:text-5xl">
         {showRange ? (
           <>
             <CountUp value={from} duration={900} />
