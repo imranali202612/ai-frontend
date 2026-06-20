@@ -385,6 +385,7 @@ export const AdminUserSchema = z.object({
   sub: z.string(),
   email: z.string(),
   name: z.string().nullish(),
+  phone_number: z.string().nullish(),
   role: z.enum(["admin", "business"]),
   branch_id: z.string().nullish(),
   enabled: z.boolean(),

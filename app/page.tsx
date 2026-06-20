@@ -31,8 +31,8 @@ export default function MarketingHome() {
     <div className="flex min-h-dvh flex-col">
       {/* HEADER */}
       <header className="nav-glass sticky top-0 z-30">
-        <div className="mx-auto flex h-20 max-w-6xl items-center justify-between px-4 sm:px-6">
-          <Brand />
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
+          <Brand heightClass="h-8" />
           <div className="flex items-center gap-2">
             <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
               <Link href="/login">Sign in</Link>

@@ -6,6 +6,8 @@ import { BranchStatusCard } from "@/components/campaigns/branch-status-card";
 import { HowMiaWorksStrip } from "@/components/campaigns/how-mia-works-strip";
 import { IntelligenceStaleBanner } from "@/components/campaigns/intelligence-banner";
 import { PendingApprovalsCard } from "@/components/campaigns/pending-approvals-card";
+import { ApprovedCampaignsCard } from "@/components/campaigns/approved-campaigns-card";
+import { MiaControlPanel } from "@/components/campaigns/mia-control-panel";
 import { PerformanceHero } from "@/components/campaigns/performance-hero";
 import { CampaignsRefreshButton } from "@/components/campaigns/refresh-button";
 import { StatusPill } from "@/components/campaigns/status-pill";
@@ -64,7 +66,7 @@ export default async function StudioCampaignsPage() {
     <>
       <PageHeader
         title="Campaigns"
-        description="Operator-friendly view of MIA campaign decisions for your restaurant."
+        description="MIA watches your restaurant around the clock, drafts a personalized campaign the moment an opportunity appears, and waits for your one-tap approval before anything reaches a customer."
         actions={
           <div className="flex flex-wrap gap-2">
             <CampaignsRefreshButton autoRefresh={hasGenerating} />
@@ -107,9 +109,21 @@ export default async function StudioCampaignsPage() {
         </div>
       )}
 
+      {user.branchId && (
+        <div className="mt-6">
+          <MiaControlPanel branchId={user.branchId} />
+        </div>
+      )}
+
       {pending.total > 0 && (
         <div className="mt-6">
           <PendingApprovalsCard initial={pending} branches={workspace.branches} />
+        </div>
+      )}
+
+      {user.branchId && (
+        <div className="mt-6">
+          <ApprovedCampaignsCard branchId={user.branchId} />
         </div>
       )}
 

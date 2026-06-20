@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Loader2, UserPlus } from "lucide-react";
+import { Loader2, Trash2, UserPlus } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -50,6 +50,7 @@ const inviteSchema = z
   .object({
     email: z.string().email("Enter a valid email"),
     name: z.string().optional(),
+    phone_number: z.string().optional(),
     role: z.enum(["admin", "business"]),
     branch_id: z.string().optional(),
   })
@@ -79,6 +80,17 @@ async function inviteUser(values: InviteValues) {
   return res.json();
 }
 
+async function removeUser(username: string) {
+  const res = await fetch(`/api/admin/users-proxy?username=${encodeURIComponent(username)}`, {
+    method: "DELETE",
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body?.detail || body?.error || "Remove failed");
+  }
+  return res.json();
+}
+
 export function UsersClient({
   initialUsers,
   branches,
@@ -96,19 +108,30 @@ export function UsersClient({
 
   const form = useForm<InviteValues>({
     resolver: zodResolver(inviteSchema),
-    defaultValues: { email: "", name: "", role: "business", branch_id: branches[0]?.branch_id?.toString() || "" },
+    defaultValues: { email: "", name: "", phone_number: "", role: "business", branch_id: branches[0]?.branch_id?.toString() || "" },
   });
 
   const invite = useMutation({
     mutationFn: inviteUser,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["admin-users"] });
-      toast.success("Invitation sent", { description: "User will receive an email with a temporary password." });
+      toast.success("Invitation sent", { description: "Operator added. They'll receive campaign approvals by email + SMS." });
       setOpen(false);
       form.reset();
     },
     onError: (err) => {
       toast.error("Invite failed", { description: err instanceof Error ? err.message : String(err) });
+    },
+  });
+
+  const remove = useMutation({
+    mutationFn: removeUser,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin-users"] });
+      toast.success("Operator removed");
+    },
+    onError: (err) => {
+      toast.error("Remove failed", { description: err instanceof Error ? err.message : String(err) });
     },
   });
 
@@ -157,6 +180,19 @@ export function UsersClient({
                         <FormLabel>Name (optional)</FormLabel>
                         <FormControl>
                           <Input {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="phone_number"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Phone (for SMS approvals)</FormLabel>
+                        <FormControl>
+                          <Input type="tel" placeholder="(408) 555-1234" autoComplete="off" {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -226,10 +262,12 @@ export function UsersClient({
               <TableRow>
                 <TableHead>Email</TableHead>
                 <TableHead>Name</TableHead>
+                <TableHead>Phone</TableHead>
                 <TableHead>Role</TableHead>
                 <TableHead>Branch</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Created</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -237,6 +275,7 @@ export function UsersClient({
                 <TableRow key={u.username}>
                   <TableCell className="font-medium">{u.email}</TableCell>
                   <TableCell>{u.name || "—"}</TableCell>
+                  <TableCell className="text-sm">{u.phone_number || "—"}</TableCell>
                   <TableCell><Badge variant="outline" className="capitalize">{u.role}</Badge></TableCell>
                   <TableCell>{u.branch_id ? `#${u.branch_id}` : "—"}</TableCell>
                   <TableCell>
@@ -247,11 +286,30 @@ export function UsersClient({
                   <TableCell className="text-xs text-muted-foreground">
                     {u.created_at ? new Date(u.created_at).toLocaleDateString() : "—"}
                   </TableCell>
+                  <TableCell className="text-right">
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="text-destructive hover:text-destructive"
+                      disabled={remove.isPending}
+                      onClick={() => {
+                        if (confirm(`Remove ${u.email}? They will lose access and stop receiving notifications.`)) {
+                          remove.mutate(u.username);
+                        }
+                      }}
+                    >
+                      {remove.isPending ? (
+                        <Loader2 className="size-3.5 animate-spin" />
+                      ) : (
+                        <Trash2 className="size-3.5" />
+                      )}
+                    </Button>
+                  </TableCell>
                 </TableRow>
               ))}
               {(usersQuery.data || []).length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={6} className="py-10 text-center text-sm text-muted-foreground">
+                  <TableCell colSpan={8} className="py-10 text-center text-sm text-muted-foreground">
                     No users yet.
                   </TableCell>
                 </TableRow>

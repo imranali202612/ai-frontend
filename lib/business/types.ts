@@ -34,7 +34,7 @@ export function formatCampaignStatus(status: BusinessCampaignStatus): string {
     case "ready_for_review":
       return "Ready for review";
     case "approved_test":
-      return "Approved in test";
+      return "Approved";
     case "generating":
       return "Generating";
     case "no_offer":

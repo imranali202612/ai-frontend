@@ -2,27 +2,31 @@ import { NextResponse } from "next/server";
 
 import { apiFetch } from "@/lib/api/client";
 
-interface Ctx {
+interface RouteContext {
   params: Promise<{ id: string }>;
 }
 
-/**
- * Proxy `/api/decisions/{id}` so the GeneratingBanner can poll for a
- * freshly-launched campaign without exposing the Cognito Bearer token to
- * the browser bundle. Returns the FastAPI status verbatim — banner uses
- * 404 → still generating, 200 → ready.
- */
-export async function GET(req: Request, { params }: Ctx) {
-  const { id } = await params;
-  const url = new URL(req.url);
+/** Auth proxy for GET /api/decisions/{id} — used by the generating banner +
+ * campaign detail polling. (Restored alongside the DELETE handler.) */
+export async function GET(request: Request, ctx: RouteContext) {
+  const { id } = await ctx.params;
+  if (!id) return NextResponse.json({ error: "decision id required" }, { status: 400 });
+  const url = new URL(request.url);
   const branchId = url.searchParams.get("branch_id");
-  const path = branchId
-    ? `/api/decisions/${encodeURIComponent(id)}?branch_id=${encodeURIComponent(branchId)}`
-    : `/api/decisions/${encodeURIComponent(id)}`;
-  const res = await apiFetch(path);
-  if (!res.ok) {
-    return NextResponse.json({ error: res.statusText }, { status: res.status });
-  }
-  const data = await res.json().catch(() => ({}));
-  return NextResponse.json(data);
+  const upstream = await apiFetch(
+    `/api/decisions/${encodeURIComponent(id)}${branchId ? `?branch_id=${encodeURIComponent(branchId)}` : ""}`,
+  );
+  const data = await upstream.json().catch(() => null);
+  return NextResponse.json(data ?? { error: "empty body" }, { status: upstream.status });
+}
+
+/** Auth proxy for DELETE /api/decisions/{id} (hard delete for testing/reset). */
+export async function DELETE(_req: Request, ctx: RouteContext) {
+  const { id } = await ctx.params;
+  if (!id) return NextResponse.json({ error: "decision id required" }, { status: 400 });
+  const upstream = await apiFetch(`/api/decisions/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
+  const data = await upstream.json().catch(() => null);
+  return NextResponse.json(data ?? { error: "empty body" }, { status: upstream.status });
 }

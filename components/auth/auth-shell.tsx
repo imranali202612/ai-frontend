@@ -24,7 +24,7 @@ export function AuthShell({ title, subtitle, footer, children }: AuthShellProps)
         <div className="pointer-events-none absolute inset-0 -z-10 bg-mesh-chiron-light dark:bg-mesh-chiron" />
 
         <div className="relative flex items-center justify-between">
-          <Brand href="/" heightClass="h-11" />
+          <Brand href="/" heightClass="h-8" />
         </div>
 
         <div className="relative flex flex-1 items-center py-10">
@@ -73,12 +73,14 @@ export function AuthShell({ title, subtitle, footer, children }: AuthShellProps)
         <div className="relative flex h-full flex-col justify-between p-12 text-white">
           <Link href="/" aria-label="MIA by Innowi" className="anim-fade-up flex flex-col gap-2">
             <Image
-              src="/brand/mia-lockup-dark.png"
-              alt="MIA — Autonomous Intelligence For Restaurants"
-              width={1142}
-              height={201}
+              src="/brand/mia-wordmark-dark.png"
+              alt="MIA"
+              width={484}
+              height={181}
               priority
-              className="h-14 w-auto"
+              // self-start stops the parent flex-col from stretching the logo
+              // to full panel width (which made it render oversized).
+              className="h-10 w-auto self-start"
             />
             <span className="inline-flex items-center gap-2">
               <span className="h-px w-8 bg-brand-bright/60" aria-hidden />

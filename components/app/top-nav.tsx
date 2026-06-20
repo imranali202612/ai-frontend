@@ -82,7 +82,7 @@ export function TopNav({ user }: { user: SessionUser }) {
       </Sheet>
 
       <div className="flex flex-1 items-center gap-3">
-        <Brand href={user.role === "admin" ? "/admin" : "/studio"} className="lg:hidden" />
+        <Brand href={user.role === "admin" ? "/admin" : "/studio"} heightClass="h-8" className="lg:hidden" />
       </div>
     </header>
   );

@@ -60,6 +60,12 @@ export function CampaignReview({ decision, campaign }: { decision: Decision; cam
   const [submitting, setSubmitting] = useState<"approve" | "reject" | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
   const [sending, setSending] = useState<string | null>(null);
+  const [dispatchInfo, setDispatchInfo] = useState<{
+    dispatched: boolean;
+    sms: number;
+    email: number;
+    reason?: string;
+  } | null>(null);
 
   async function submitApproval(action: "approve" | "reject") {
     setSubmitting(action);
@@ -72,17 +78,32 @@ export function CampaignReview({ decision, campaign }: { decision: Decision; cam
           body: "{}",
         },
       );
+      const body = await res.json().catch(() => ({}));
       if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
         throw new Error(body?.detail || `${action} failed`);
       }
       setApproval(action === "approve" ? "approved" : "rejected");
-      toast.success(action === "approve" ? "Approved" : "Rejected", {
-        description:
-          action === "approve"
-            ? "MIA will dispatch this campaign under current safety mode."
-            : "Logged in the audit trail. MIA will not retry this exact decision.",
-      });
+      if (action === "approve") {
+        const d = (body?.dispatch || {}) as { dispatched?: boolean; sms_count?: number; email_count?: number; reason?: string };
+        const info = {
+          dispatched: !!d.dispatched,
+          sms: Number(d.sms_count || 0),
+          email: Number(d.email_count || 0),
+          reason: d.reason,
+        };
+        setDispatchInfo(info);
+        toast.success("Campaign approved", {
+          description: info.dispatched
+            ? `Sending now to ${info.sms} SMS + ${info.email} email.`
+            : info.reason
+              ? `Approved. Not sent: ${info.reason}`
+              : "Approved.",
+        });
+      } else {
+        toast.success("Rejected", {
+          description: "Logged in the audit trail. MIA will not retry this exact campaign.",
+        });
+      }
       router.refresh();
     } catch (err) {
       toast.error(`${action === "approve" ? "Approval" : "Reject"} failed`, {
@@ -169,6 +190,8 @@ export function CampaignReview({ decision, campaign }: { decision: Decision; cam
             <ApprovalControls
               approval={approval}
               submitting={submitting}
+              audienceSize={campaign.audienceSize}
+              dispatchInfo={dispatchInfo}
               onApprove={() => submitApproval("approve")}
               onReject={() => submitApproval("reject")}
             />
@@ -234,7 +257,10 @@ export function CampaignReview({ decision, campaign }: { decision: Decision; cam
                 title="Audience"
                 text={`${decision.segment?.customer_count || campaign.audienceSize} customers matched.`}
               />
-              <Reason title="Safety" text="Customers do not receive messages from this screen." />
+              <Reason
+                title="Safety"
+                text="Nothing is sent until you approve — MIA never messages your customers on its own."
+              />
             </InvestorCardContent>
           </InvestorCard>
         </MotionInView>
@@ -336,19 +362,29 @@ function Reason({ title, text }: { title: string; text: string }) {
 function ApprovalControls({
   approval,
   submitting,
+  audienceSize,
+  dispatchInfo,
   onApprove,
   onReject,
 }: {
   approval: ApprovalState;
   submitting: "approve" | "reject" | null;
+  audienceSize: number;
+  dispatchInfo: { dispatched: boolean; sms: number; email: number; reason?: string } | null;
   onApprove: () => void;
   onReject: () => void;
 }) {
   if (approval === "approved") {
+    const sent = dispatchInfo?.dispatched;
+    const label = sent
+      ? `Approved — sent to ${dispatchInfo!.sms} SMS + ${dispatchInfo!.email} email`
+      : dispatchInfo && !dispatchInfo.dispatched
+        ? "Approved — enable sending to deliver"
+        : "Approved";
     return (
       <div className="flex items-center gap-2 rounded-xl border border-emerald-500/35 bg-gradient-to-br from-emerald-500/10 to-emerald-500/5 px-4 py-3 text-sm font-medium text-emerald-800 shadow-sm dark:text-emerald-300">
         <ShieldCheck className="size-4 shrink-0" />
-        Approved — queued for delivery under current safety mode
+        {label}
       </div>
     );
   }
@@ -371,23 +407,28 @@ function ApprovalControls({
     );
   }
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <Button variant="outline" size="lg" disabled={submitting != null} onClick={onReject}>
-        {submitting === "reject" ? (
-          <Loader2 className="mr-1.5 size-4 animate-spin" />
-        ) : (
-          <X className="mr-1.5 size-4" />
-        )}
-        Reject
-      </Button>
-      <Button size="lg" disabled={submitting != null} onClick={onApprove}>
-        {submitting === "approve" ? (
-          <Loader2 className="mr-1.5 size-4 animate-spin" />
-        ) : (
-          <ShieldCheck className="mr-1.5 size-4" />
-        )}
-        Approve campaign
-      </Button>
+    <div className="flex flex-col items-end gap-1.5">
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="outline" size="lg" disabled={submitting != null} onClick={onReject}>
+          {submitting === "reject" ? (
+            <Loader2 className="mr-1.5 size-4 animate-spin" />
+          ) : (
+            <X className="mr-1.5 size-4" />
+          )}
+          Reject
+        </Button>
+        <Button size="lg" disabled={submitting != null} onClick={onApprove}>
+          {submitting === "approve" ? (
+            <Loader2 className="mr-1.5 size-4 animate-spin" />
+          ) : (
+            <Send className="mr-1.5 size-4" />
+          )}
+          Approve &amp; send{audienceSize > 0 ? ` to ${audienceSize.toLocaleString()}` : ""}
+        </Button>
+      </div>
+      <p className="text-[11px] text-muted-foreground">
+        Approving sends SMS + email to these customers now.
+      </p>
     </div>
   );
 }

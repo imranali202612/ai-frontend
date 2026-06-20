@@ -195,7 +195,9 @@ export function BranchStatusCard({ branchId }: { branchId: string | number }) {
                     <ShieldCheck className="size-4 text-emerald-500" />
                   )}
                   <span className="text-sm font-semibold">
-                    Why are there {why.summary.ok > 0 && why.summary.overall !== "blocked" ? "" : "no "}campaigns running?
+                    {why.summary.overall === "blocked"
+                      ? "Why are there no campaigns running?"
+                      : "Campaign readiness checks"}
                   </span>
                 </div>
                 <ChevronDown className={`size-4 text-muted-foreground transition-transform ${whyOpen ? "rotate-180" : ""}`} />
