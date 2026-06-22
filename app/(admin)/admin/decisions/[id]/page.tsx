@@ -53,7 +53,7 @@ export default async function AdminDecisionDetailPage({ params }: Props) {
                 Back
               </Link>
             </Button>
-            <Button asChild variant="outline">
+            <Button asChild variant="outline" className="shine">
               <a href={decisionExportUrl(campaign.id)} download>
                 <FileSpreadsheet className="mr-1.5 size-4" />
                 Download Excel

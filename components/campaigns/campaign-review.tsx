@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
-import { MotionInView } from "@/components/motion/primitives";
+import { Reveal } from "@/components/motion/primitives";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -158,8 +158,8 @@ export function CampaignReview({ decision, campaign }: { decision: Decision; cam
 
   return (
     <div className="space-y-6">
-      <MotionInView>
-        <InvestorCard accent className="overflow-hidden">
+      <Reveal direction="up">
+        <InvestorCard accent className="surface overflow-hidden">
           <InvestorCardContent className="flex flex-wrap items-start justify-between gap-4 p-6">
             <div className="space-y-3">
               <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-primary/80">
@@ -197,12 +197,12 @@ export function CampaignReview({ decision, campaign }: { decision: Decision; cam
             />
           </InvestorCardContent>
         </InvestorCard>
-      </MotionInView>
+      </Reveal>
 
       {offerDiagnostic && (
-        <Alert className="border-amber-300 bg-amber-50">
-          <TriangleAlert className="size-4 text-amber-700" />
-          <AlertTitle className="text-amber-900">
+        <Alert className="border-amber-400/40 bg-amber-500/10">
+          <TriangleAlert className="size-4 text-amber-600 dark:text-amber-400" />
+          <AlertTitle className="text-amber-900 dark:text-amber-200">
             {offerDiagnosticCode === "no_active_online_coupons"
               ? "No active online coupons — shipping as brand-only"
               : offerDiagnosticCode === "no_qualifying_offer"
@@ -222,8 +222,8 @@ export function CampaignReview({ decision, campaign }: { decision: Decision; cam
       )}
 
       <div className="grid gap-6 lg:grid-cols-[300px_1fr]">
-        <MotionInView>
-          <InvestorCard className="h-full">
+        <Reveal direction="right">
+          <InvestorCard className="surface h-full">
             <InvestorCardHeader className="border-b border-border/40 bg-muted/15 pb-4">
               <InvestorCardTitle className="flex items-center gap-2">
                 <ShieldCheck className="size-4 text-primary" />
@@ -263,10 +263,10 @@ export function CampaignReview({ decision, campaign }: { decision: Decision; cam
               />
             </InvestorCardContent>
           </InvestorCard>
-        </MotionInView>
+        </Reveal>
 
-        <MotionInView>
-          <InvestorCard accent className="overflow-hidden">
+        <Reveal direction="left" delay={0.08}>
+          <InvestorCard accent className="surface overflow-hidden">
             <InvestorCardHeader className="border-b border-border/40 bg-muted/15">
               <div>
                 <InvestorCardTitle>AI message preview</InvestorCardTitle>
@@ -342,7 +342,7 @@ export function CampaignReview({ decision, campaign }: { decision: Decision; cam
               )}
             </InvestorCardContent>
           </InvestorCard>
-        </MotionInView>
+        </Reveal>
       </div>
 
       <CustomerAuditTable decision={decision} branchTimezone={campaign.branchTimezone} />
@@ -417,7 +417,7 @@ function ApprovalControls({
           )}
           Reject
         </Button>
-        <Button size="lg" disabled={submitting != null} onClick={onApprove}>
+        <Button size="lg" className="shine" disabled={submitting != null} onClick={onApprove}>
           {submitting === "approve" ? (
             <Loader2 className="mr-1.5 size-4 animate-spin" />
           ) : (

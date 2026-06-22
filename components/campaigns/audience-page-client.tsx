@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { Reveal, Stagger, StaggerItem } from "@/components/motion/primitives";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -226,7 +227,7 @@ export function AudiencePageClient({ branchId }: { branchId: string }) {
   return (
     <div className="space-y-6">
       {/* KPI strip */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+      <Stagger className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6" gap={0.07}>
         <KpiTile icon={<Users className="size-4" />} label="Customers" value={totals.total} accent="primary" />
         <KpiTile icon={<MessageSquare className="size-4" />} label="SMS opt-in" value={totals.smsIn} accent="good" />
         <KpiTile icon={<Mail className="size-4" />} label="Email opt-in" value={totals.emailIn} accent="info" />
@@ -254,13 +255,16 @@ export function AudiencePageClient({ branchId }: { branchId: string }) {
           onClick={() => setFilter((f) => (f === "do_not_contact" ? "all" : "do_not_contact"))}
           active={filter === "do_not_contact"}
         />
-      </div>
+      </Stagger>
 
-      <Card>
-        <CardHeader className="flex flex-col gap-3 border-b border-border/60 pb-4 sm:flex-row sm:items-end sm:justify-between">
+      <Reveal direction="up">
+      <Card className="surface overflow-hidden rounded-2xl">
+        <CardHeader className="flex flex-col gap-3 border-b border-border/50 pb-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <CardTitle className="flex items-center gap-2 text-base font-semibold">
-              <Users className="size-4 text-primary" />
+              <span className="grid size-8 place-items-center rounded-lg bg-primary/10 text-primary">
+                <Users className="size-4" />
+              </span>
               Your customers
             </CardTitle>
             <p className="mt-1 text-xs text-muted-foreground">
@@ -303,8 +307,114 @@ export function AudiencePageClient({ branchId }: { branchId: string }) {
                 <div key={i} className="h-12 w-full animate-pulse rounded-md bg-muted/50" />
               ))}
             </div>
+          ) : rows.length === 0 ? (
+            <div className="m-4 flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-border/70 bg-muted/20 py-16 text-center">
+              <span className="grid size-12 place-items-center rounded-2xl bg-muted text-muted-foreground">
+                <Users className="size-5" />
+              </span>
+              <p className="text-sm font-medium">No customers match these filters</p>
+              <p className="max-w-xs text-xs text-muted-foreground">
+                Try clearing your search or switching back to “All” to see everyone MIA has touched.
+              </p>
+            </div>
           ) : (
-            <div className="max-h-[680px] overflow-auto">
+            <>
+            {/* Mobile: stacked card list */}
+            <div className="space-y-3 p-4 md:hidden">
+              {rows.map((c) => {
+                const seg = (c.segment || "GENERAL").toUpperCase();
+                const isDnc = !!c.do_not_contact;
+                const isPending = pendingDnc.has(c.customer_id);
+                return (
+                  <div
+                    key={c.customer_id}
+                    className={`surface rounded-2xl border p-4 ${
+                      isDnc
+                        ? "border-rose-500/30 bg-rose-500/[0.05]"
+                        : c.last_contacted_at
+                          ? "border-amber-500/20 bg-amber-500/[0.04]"
+                          : "border-border/60"
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="truncate font-medium leading-tight">
+                          {[c.first_name, c.last_name].filter(Boolean).join(" ") || "Unknown"}
+                        </p>
+                        <p className="text-[11px] font-mono text-muted-foreground">#{c.customer_id}</p>
+                      </div>
+                      <Badge variant="outline" className={`shrink-0 text-[10px] ${SEGMENT_TONE[seg] || ""}`}>
+                        {seg}
+                      </Badge>
+                    </div>
+
+                    <div className="mt-3 space-y-1 text-xs">
+                      <p className="flex items-center gap-1.5 font-mono text-muted-foreground">
+                        <MessageSquare className="size-3 shrink-0" />
+                        {c.phone || "—"}
+                      </p>
+                      <p className="flex items-center gap-1.5 truncate text-muted-foreground">
+                        <Mail className="size-3 shrink-0" />
+                        {c.email || "—"}
+                      </p>
+                    </div>
+
+                    <div className="mt-3 grid grid-cols-3 gap-2 rounded-xl border border-border/50 bg-background/50 p-2.5 text-center">
+                      <div>
+                        <p className="text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">Recency</p>
+                        <p className="mt-0.5 text-sm font-medium tabular-nums">
+                          {c.recency_days != null ? `${c.recency_days}d` : "—"}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">Visits</p>
+                        <p className="mt-0.5 text-sm font-medium tabular-nums">
+                          {c.frequency != null ? c.frequency : "—"}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">LTV</p>
+                        <p className="mt-0.5 text-sm font-medium tabular-nums">{formatMoney(c.monetary ?? null)}</p>
+                      </div>
+                    </div>
+
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center">
+                        <ConsentDot ok={!!c.sms_opt_in} label="SMS" />
+                        <ConsentDot ok={!!c.email_opt_in} label="Email" />
+                        {c.opted_out_at_counter && (
+                          <Badge variant="destructive" className="ml-1 align-middle text-[10px]">STOPPED</Badge>
+                        )}
+                      </div>
+                      <span className="text-xs">
+                        {c.last_contacted_at ? (
+                          <span className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-400">
+                            <Clock3 className="size-3" />
+                            {lastContactedLabel(c.days_since_last_contact ?? null)}
+                          </span>
+                        ) : (
+                          <span className="text-muted-foreground">never contacted</span>
+                        )}
+                      </span>
+                    </div>
+
+                    <Button
+                      size="sm"
+                      variant={isDnc ? "outline" : "ghost"}
+                      disabled={isPending}
+                      onClick={() => toggleDnc(c.customer_id, !isDnc)}
+                      className={`mt-3 w-full ${isDnc ? "border-rose-500/40 text-rose-700 hover:bg-rose-500/5 dark:text-rose-400" : ""}`}
+                    >
+                      <ShieldOff className="mr-1 size-3.5" />
+                      {isDnc ? "Reinstate" : "Do not contact"}
+                    </Button>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop: full data table */}
+            <div className="hidden max-h-[680px] overflow-auto md:block">
               <Table>
                 <TableHeader>
                   <TableRow className="border-b border-border/60">
@@ -322,14 +432,7 @@ export function AudiencePageClient({ branchId }: { branchId: string }) {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {rows.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={11} className="py-12 text-center text-sm text-muted-foreground">
-                        No customers match these filters.
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    rows.map((c, i) => {
+                  {rows.map((c, i) => {
                       const seg = (c.segment || "GENERAL").toUpperCase();
                       const isDnc = !!c.do_not_contact;
                       const isPending = pendingDnc.has(c.customer_id);
@@ -400,14 +503,15 @@ export function AudiencePageClient({ branchId }: { branchId: string }) {
                           </TableCell>
                         </TableRow>
                       );
-                    })
-                  )}
+                    })}
                 </TableBody>
               </Table>
             </div>
+            </>
           )}
         </CardContent>
       </Card>
+      </Reveal>
     </div>
   );
 }
@@ -457,22 +561,24 @@ function KpiTile({
   const t = tone[accent];
   const interactive = !!onClick;
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={!interactive}
-      className={`card-lift flex items-start justify-between gap-3 rounded-lg border p-4 text-left transition ${t.card} ${active ? "ring-2 ring-primary/60" : ""} ${interactive ? "cursor-pointer" : "cursor-default"}`}
-    >
-      <div className="min-w-0">
-        <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{label}</p>
-        <p className={`mt-1 text-2xl font-bold tabular-nums ${t.text}`}>
-          <CountUp value={value} />
-        </p>
-      </div>
-      <div className={`grid size-9 shrink-0 place-items-center rounded-xl shadow-md shadow-black/5 ring-1 ring-black/5 ${t.icon}`}>
-        {icon}
-      </div>
-    </button>
+    <StaggerItem className="h-full">
+      <button
+        type="button"
+        onClick={onClick}
+        disabled={!interactive}
+        className={`surface card-lift flex h-full w-full items-start justify-between gap-3 rounded-2xl border p-5 text-left transition ${t.card} ${active ? "ring-2 ring-primary/60" : ""} ${interactive ? "cursor-pointer" : "cursor-default"}`}
+      >
+        <div className="min-w-0">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{label}</p>
+          <p className={`mt-2 text-2xl font-bold tabular-nums tracking-tight ${t.text}`}>
+            <CountUp value={value} />
+          </p>
+        </div>
+        <div className={`grid size-10 shrink-0 place-items-center rounded-xl shadow-md shadow-black/5 ring-1 ring-black/5 ${t.icon}`}>
+          {icon}
+        </div>
+      </button>
+    </StaggerItem>
   );
 }
 

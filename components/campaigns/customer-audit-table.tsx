@@ -15,8 +15,8 @@ import {
   X,
 } from "lucide-react";
 
+import { Reveal, Stagger, StaggerItem } from "@/components/motion/primitives";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
@@ -257,14 +257,21 @@ export function CustomerAuditTable({
   }
 
   return (
-    <Card className="overflow-hidden">
-      <CardHeader className="flex flex-col gap-3 border-b border-border/60 pb-4 sm:flex-row sm:items-center sm:justify-between">
+    <Reveal direction="up">
+    <Card className="surface overflow-hidden rounded-3xl">
+      <CardHeader className="flex flex-col gap-3 border-b border-border/60 pb-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <CardTitle className="flex items-center gap-2 text-base font-semibold">
-            <ShoppingBag className="size-4 text-primary" />
-            Audience &amp; attribution · {totals.total.toLocaleString()} customers
+            <span className="grid size-8 place-items-center rounded-xl bg-primary/10 text-primary">
+              <ShoppingBag className="size-4" />
+            </span>
+            <span>
+              Audience &amp; attribution ·{" "}
+              <span className="gradient-text-brand tabular-nums">{totals.total.toLocaleString()}</span>{" "}
+              customers
+            </span>
           </CardTitle>
-          <p className="mt-1 text-xs text-muted-foreground">
+          <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
             Real customer phone &amp; email visible to you; never sent unless the send toggle is ON
             and you re-enter your password.
           </p>
@@ -275,15 +282,15 @@ export function CustomerAuditTable({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search name, phone, email"
-            className="pl-8"
+            className="rounded-xl pl-8"
           />
         </div>
       </CardHeader>
 
       {totals.unreachable > 0 && totals.total > 0 && (
-        <div className="border-b border-amber-500/30 bg-amber-500/[0.06] px-4 py-3">
+        <div className="border-b border-amber-500/30 bg-amber-500/[0.06] px-4 py-3 sm:px-6">
           <div className="flex items-start gap-3">
-            <span className="mt-0.5 grid size-7 place-items-center rounded-md bg-amber-500/15 text-amber-700 dark:text-amber-400">
+            <span className="mt-0.5 grid size-7 place-items-center rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-400">
               <AlertTriangle className="size-3.5" />
             </span>
             <div className="min-w-0 text-sm">
@@ -306,73 +313,89 @@ export function CustomerAuditTable({
         </div>
       )}
 
-      <div className="grid gap-2 border-b border-border/60 px-4 py-3 sm:grid-cols-3 lg:grid-cols-6">
-        <Stat
-          icon={<MessageSquare className="size-3.5" />}
-          label="SMS opt-in"
-          value={totals.smsIn.toLocaleString()}
-          sub={`${pct(totals.smsIn, totals.total)}%`}
-          tone="emerald"
-          active={filter === "sms_opt_in"}
-          onClick={() =>
-            setFilter((f) => (f === "sms_opt_in" ? "all" : "sms_opt_in"))
-          }
-        />
-        <Stat
-          icon={<Mail className="size-3.5" />}
-          label="Email opt-in"
-          value={totals.emailIn.toLocaleString()}
-          sub={`${pct(totals.emailIn, totals.total)}%`}
-          tone="sky"
-          active={filter === "email_opt_in"}
-          onClick={() =>
-            setFilter((f) => (f === "email_opt_in" ? "all" : "email_opt_in"))
-          }
-        />
-        <Stat
-          icon={<MousePointerClick className="size-3.5" />}
-          label="Clicked link"
-          value={totals.clicked.toLocaleString()}
-          sub={loadingAttribution ? "loading…" : `${pct(totals.clicked, totals.total)}%`}
-          tone="violet"
-          active={filter === "clicked"}
-          onClick={() => setFilter((f) => (f === "clicked" ? "all" : "clicked"))}
-        />
-        <Stat
-          icon={<ShoppingBag className="size-3.5" />}
-          label="Placed order"
-          value={totals.ordered.toLocaleString()}
-          sub={loadingAttribution ? "loading…" : `${pct(totals.ordered, totals.total)}%`}
-          tone="amber"
-          active={filter === "ordered"}
-          onClick={() => setFilter((f) => (f === "ordered" ? "all" : "ordered"))}
-        />
-        <Stat
-          icon={<CheckCircle2 className="size-3.5" />}
-          label="Revenue attributed"
-          value={formatMoney(totals.revenue)}
-          sub={loadingAttribution ? "loading…" : "from coupon redemptions"}
-          tone="emerald"
-        />
-        <Stat
-          icon={<Clock3 className="size-3.5" />}
-          label="Recently contacted"
-          value={totals.recentlyContacted.toLocaleString()}
-          sub={
-            totals.recentlyContacted > 0
-              ? "in the last 30 days · review carefully"
-              : "no recent overlap — safe to send"
-          }
-          tone={totals.recentlyContacted > 0 ? "amber" : "emerald"}
-          active={filter === "recently_contacted"}
-          onClick={() =>
-            setFilter((f) => (f === "recently_contacted" ? "all" : "recently_contacted"))
-          }
-        />
-      </div>
+      <Stagger
+        className="grid gap-2.5 border-b border-border/60 px-4 py-4 sm:grid-cols-3 sm:px-6 lg:grid-cols-6"
+        gap={0.06}
+      >
+        <StaggerItem className="h-full">
+          <Stat
+            icon={<MessageSquare className="size-3.5" />}
+            label="SMS opt-in"
+            value={totals.smsIn.toLocaleString()}
+            sub={`${pct(totals.smsIn, totals.total)}%`}
+            tone="emerald"
+            active={filter === "sms_opt_in"}
+            onClick={() =>
+              setFilter((f) => (f === "sms_opt_in" ? "all" : "sms_opt_in"))
+            }
+          />
+        </StaggerItem>
+        <StaggerItem className="h-full">
+          <Stat
+            icon={<Mail className="size-3.5" />}
+            label="Email opt-in"
+            value={totals.emailIn.toLocaleString()}
+            sub={`${pct(totals.emailIn, totals.total)}%`}
+            tone="sky"
+            active={filter === "email_opt_in"}
+            onClick={() =>
+              setFilter((f) => (f === "email_opt_in" ? "all" : "email_opt_in"))
+            }
+          />
+        </StaggerItem>
+        <StaggerItem className="h-full">
+          <Stat
+            icon={<MousePointerClick className="size-3.5" />}
+            label="Clicked link"
+            value={totals.clicked.toLocaleString()}
+            sub={loadingAttribution ? "loading…" : `${pct(totals.clicked, totals.total)}%`}
+            tone="violet"
+            active={filter === "clicked"}
+            onClick={() => setFilter((f) => (f === "clicked" ? "all" : "clicked"))}
+          />
+        </StaggerItem>
+        <StaggerItem className="h-full">
+          <Stat
+            icon={<ShoppingBag className="size-3.5" />}
+            label="Placed order"
+            value={totals.ordered.toLocaleString()}
+            sub={loadingAttribution ? "loading…" : `${pct(totals.ordered, totals.total)}%`}
+            tone="amber"
+            active={filter === "ordered"}
+            onClick={() => setFilter((f) => (f === "ordered" ? "all" : "ordered"))}
+          />
+        </StaggerItem>
+        <StaggerItem className="h-full">
+          <Stat
+            icon={<CheckCircle2 className="size-3.5" />}
+            label="Revenue attributed"
+            value={formatMoney(totals.revenue)}
+            sub={loadingAttribution ? "loading…" : "from coupon redemptions"}
+            tone="emerald"
+          />
+        </StaggerItem>
+        <StaggerItem className="h-full">
+          <Stat
+            icon={<Clock3 className="size-3.5" />}
+            label="Recently contacted"
+            value={totals.recentlyContacted.toLocaleString()}
+            sub={
+              totals.recentlyContacted > 0
+                ? "in the last 30 days · review carefully"
+                : "no recent overlap — safe to send"
+            }
+            tone={totals.recentlyContacted > 0 ? "amber" : "emerald"}
+            active={filter === "recently_contacted"}
+            onClick={() =>
+              setFilter((f) => (f === "recently_contacted" ? "all" : "recently_contacted"))
+            }
+          />
+        </StaggerItem>
+      </Stagger>
 
       <CardContent className="px-0">
-        <div className="max-h-[640px] overflow-auto">
+        {/* Desktop: full 11-column audit table (md and up). */}
+        <div className="hidden max-h-[640px] overflow-auto md:block">
           <Table>
             <TableHeader>
               <TableRow className="border-b border-border/60">
@@ -512,8 +535,141 @@ export function CustomerAuditTable({
             </TableBody>
           </Table>
         </div>
+
+        {/* Mobile: stacked card list (below md). Surfaces the key fields per
+            recipient so phones stay usable without horizontal scrolling. */}
+        <div className="max-h-[640px] space-y-2.5 overflow-auto px-4 py-3 md:hidden">
+          {rows.length === 0 ? (
+            <div className="grid place-items-center gap-3 rounded-2xl border border-dashed border-border bg-muted/20 px-4 py-12 text-center">
+              <span className="grid size-11 place-items-center rounded-2xl bg-muted text-muted-foreground">
+                <Search className="size-5" />
+              </span>
+              <p className="text-sm text-muted-foreground">
+                {query
+                  ? `No customers match "${query}".`
+                  : filter !== "all"
+                    ? "No customers match the selected filter."
+                    : "No customers were targeted in this campaign."}
+              </p>
+            </div>
+          ) : (
+            rows.map((c, i) => {
+              const a = attribution[c.customer_id] || {};
+              const h = contactHistory[c.customer_id];
+              const ch = preferredChannel(c);
+              const seg = (c.segment || "GENERAL").toUpperCase();
+              const isUnreachable = !c.phone && !c.email;
+              const cardClass = isUnreachable
+                ? "border-border/60 bg-muted/40 text-muted-foreground"
+                : h
+                  ? "border-amber-500/30 bg-amber-500/[0.05]"
+                  : "border-border/60 bg-card";
+              return (
+                <div
+                  key={c.customer_id}
+                  className={`rounded-2xl border p-4 transition ${cardClass}`}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="truncate font-medium leading-tight">
+                        {[c.first_name, c.last_name].filter(Boolean).join(" ") || "Unknown"}
+                      </p>
+                      <p className="text-[11px] font-mono text-muted-foreground">
+                        #{i + 1} · {c.customer_id}
+                      </p>
+                    </div>
+                    <Badge variant="outline" className={`shrink-0 text-[10px] ${SEGMENT_TONE[seg] || ""}`}>
+                      {seg}
+                    </Badge>
+                  </div>
+
+                  <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="text-muted-foreground">Channel</span>
+                      {ch === "sms" ? (
+                        <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400">
+                          <MessageSquare className="size-3" /> SMS
+                        </span>
+                      ) : ch === "email" ? (
+                        <span className="inline-flex items-center gap-1 text-sky-700 dark:text-sky-400">
+                          <Mail className="size-3" /> Email
+                        </span>
+                      ) : (
+                        <span className="text-muted-foreground">No consent</span>
+                      )}
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="text-muted-foreground">Consent</span>
+                      <ConsentBadge label="SMS" granted={c.sms_opt_in} />
+                      <ConsentBadge label="Email" granted={c.email_opt_in} />
+                      {c.opted_out_at_counter && (
+                        <Badge variant="destructive" className="text-[10px]">
+                          STOPPED
+                        </Badge>
+                      )}
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="text-muted-foreground">LTV</span>
+                      <span className="font-medium tabular-nums">{formatMoney(c.monetary)}</span>
+                    </span>
+                  </div>
+
+                  <div className="mt-3 grid grid-cols-2 gap-2 border-t border-border/50 pt-3 text-xs">
+                    <div>
+                      <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                        Clicked
+                      </p>
+                      {a.clicked_at ? (
+                        <span className="mt-0.5 inline-flex items-center gap-1 text-violet-700 dark:text-violet-400">
+                          <MousePointerClick className="size-3" /> {formatTimestamp(a.clicked_at)}
+                        </span>
+                      ) : (
+                        <span className="mt-0.5 block text-muted-foreground">—</span>
+                      )}
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                        Ordered
+                      </p>
+                      {a.ordered_at ? (
+                        <span className="mt-0.5 inline-flex flex-wrap items-center gap-1 text-amber-700 dark:text-amber-400">
+                          <ShoppingBag className="size-3" />
+                          {formatTimestamp(a.ordered_at)}
+                          {a.order_subtotal !== undefined && a.order_subtotal !== null && (
+                            <span className="font-mono">
+                              {formatMoney(a.order_subtotal as number)}
+                            </span>
+                          )}
+                        </span>
+                      ) : (
+                        <span className="mt-0.5 block text-muted-foreground">—</span>
+                      )}
+                    </div>
+                  </div>
+
+                  {h && (
+                    <p
+                      className="mt-3 inline-flex items-center gap-1 text-[11px] text-amber-700 dark:text-amber-400"
+                      title={`Last contacted ${h.days_ago ?? "?"} days ago in the "${humanTrigger(h.trigger_type)}" campaign${h.offer_description ? ` · "${h.offer_description}"` : ""}`}
+                    >
+                      <Clock3 className="size-3" />
+                      {h.days_ago === 0
+                        ? "Contacted today"
+                        : h.days_ago === 1
+                          ? "Contacted yesterday"
+                          : h.days_ago != null
+                            ? `Contacted ${h.days_ago}d ago`
+                            : "Recently contacted"}
+                    </p>
+                  )}
+                </div>
+              );
+            })
+          )}
+        </div>
       </CardContent>
     </Card>
+    </Reveal>
   );
 }
 
@@ -622,11 +778,18 @@ function Stat({
   onClick?: () => void;
 }) {
   const toneClass: Record<string, string> = {
-    emerald: "border-emerald-500/30 bg-emerald-500/5 hover:border-emerald-500/60",
-    sky: "border-sky-500/30 bg-sky-500/5 hover:border-sky-500/60",
-    violet: "border-violet-500/30 bg-violet-500/5 hover:border-violet-500/60",
-    amber: "border-amber-500/30 bg-amber-500/5 hover:border-amber-500/60",
-    slate: "border-border bg-muted/40 hover:border-foreground/30",
+    emerald: "border-emerald-500/30 hover:border-emerald-500/60",
+    sky: "border-sky-500/30 hover:border-sky-500/60",
+    violet: "border-violet-500/30 hover:border-violet-500/60",
+    amber: "border-amber-500/30 hover:border-amber-500/60",
+    slate: "border-border hover:border-foreground/30",
+  };
+  const iconTone: Record<string, string> = {
+    emerald: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+    sky: "bg-sky-500/10 text-sky-600 dark:text-sky-400",
+    violet: "bg-violet-500/10 text-violet-600 dark:text-violet-400",
+    amber: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
+    slate: "bg-muted text-muted-foreground",
   };
   const interactive = !!onClick;
   return (
@@ -634,13 +797,15 @@ function Stat({
       type={interactive ? "button" : "button"}
       onClick={onClick}
       disabled={!interactive}
-      className={`flex items-start gap-2 rounded-lg border px-3 py-2 text-left transition ${toneClass[tone]} ${
+      className={`surface flex h-full w-full items-start gap-2.5 rounded-2xl border px-3.5 py-3 text-left transition ${toneClass[tone]} ${
         active ? "ring-2 ring-primary/60" : ""
-      } ${interactive ? "cursor-pointer" : "cursor-default"}`}
+      } ${interactive ? "card-lift cursor-pointer" : "cursor-default"}`}
     >
-      <span className="mt-0.5 grid size-6 place-items-center rounded bg-background/60">{icon}</span>
+      <span className={`mt-0.5 grid size-7 shrink-0 place-items-center rounded-xl ${iconTone[tone]}`}>
+        {icon}
+      </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+        <span className="block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
           {label}
         </span>
         <span className="block truncate text-base font-semibold tabular-nums">{value}</span>

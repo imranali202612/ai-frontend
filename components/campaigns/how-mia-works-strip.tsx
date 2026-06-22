@@ -124,15 +124,18 @@ export function HowMiaWorksStrip({ branchId }: { branchId?: number | string | nu
   const grouped = useMemo(() => groupByCategory(status?.triggers ?? []), [status?.triggers]);
 
   return (
-    <Card className="anim-fade-up border-primary/20 bg-gradient-to-br from-primary/[0.04] via-background to-background">
+    <Card className="surface card-lift anim-fade-up relative overflow-hidden rounded-2xl border-primary/20">
+      <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden opacity-50">
+        <div className="aurora-field" />
+      </div>
       <CardContent className="p-4 sm:p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="grid size-9 place-items-center rounded-lg bg-primary/10 text-primary">
+            <div className="grid size-10 place-items-center rounded-xl bg-gradient-to-br from-primary to-brand text-white shadow-md shadow-primary/25 ring-1 ring-black/5">
               <Sparkles className="size-4" />
             </div>
             <div>
-              <p className="text-sm font-semibold">What MIA is watching for you</p>
+              <p className="text-sm font-semibold tracking-tight">What MIA is watching for you</p>
               <p className="text-xs text-muted-foreground">
                 Eight signals, always on. Nothing reaches a customer until you tap approve.
               </p>
@@ -182,20 +185,20 @@ export function HowMiaWorksStrip({ branchId }: { branchId?: number | string | nu
 function LiveBadge({ query }: { query: ReturnType<typeof useQuery<TriggersStatus>> }) {
   if (query.isLoading) {
     return (
-      <Badge variant="outline" className="hidden gap-1.5 sm:inline-flex">
+      <Badge variant="outline" className="hidden gap-1.5 rounded-full sm:inline-flex">
         <Loader2 className="size-3 animate-spin" /> Loading
       </Badge>
     );
   }
   if (query.isError) {
     return (
-      <Badge variant="outline" className="hidden gap-1.5 border-amber-500/30 bg-amber-500/[0.06] text-amber-700 dark:text-amber-400 sm:inline-flex">
+      <Badge variant="outline" className="hidden gap-1.5 rounded-full border-amber-500/30 bg-amber-500/[0.06] text-amber-700 dark:text-amber-400 sm:inline-flex">
         Offline · using last known data
       </Badge>
     );
   }
   return (
-    <Badge variant="outline" className="hidden gap-1.5 border-emerald-500/30 bg-emerald-500/[0.06] text-emerald-700 dark:text-emerald-400 sm:inline-flex">
+    <Badge variant="outline" className="hidden gap-1.5 rounded-full border-emerald-500/30 bg-emerald-500/[0.06] text-emerald-700 dark:text-emerald-400 sm:inline-flex">
       <span className="relative flex size-2">
         <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500/60 opacity-75" />
         <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
@@ -216,7 +219,7 @@ function SnapshotRow({
     return (
       <div className="grid gap-2 sm:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="h-16 animate-pulse rounded-md bg-muted/50" />
+          <div key={i} className="h-16 animate-pulse rounded-xl bg-muted/50" />
         ))}
       </div>
     );
@@ -284,7 +287,7 @@ function SnapshotTile({
   sub?: string;
 }) {
   return (
-    <div className="rounded-md border border-border bg-background p-2.5">
+    <div className="rounded-xl border border-border/70 bg-card/70 p-3 transition hover:border-primary/25">
       <div className="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
         {icon}
         {label}
@@ -303,7 +306,7 @@ function CategoryGroup({
   items: TriggerStatusItem[];
 }) {
   return (
-    <div className="rounded-lg border border-border bg-background p-3">
+    <div className="card-lift rounded-xl border border-border/70 bg-card/70 p-3.5 transition hover:border-primary/25">
       <div className="mb-2 flex items-center justify-between gap-2">
         <span
           className={cn(
@@ -332,9 +335,9 @@ function TriggerRow({ t }: { t: TriggerStatusItem }) {
     <li className="flex items-start gap-2.5">
       <span
         className={cn(
-          "mt-0.5 grid size-7 shrink-0 place-items-center rounded-md",
+          "mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg",
           t.enabled
-            ? "bg-primary/10 text-primary"
+            ? "bg-primary/10 text-primary ring-1 ring-primary/15"
             : "bg-muted text-muted-foreground",
         )}
       >
@@ -388,7 +391,7 @@ function ScanSummary({
   onRefresh: () => void;
 }) {
   return (
-    <div className="flex flex-col items-start justify-between gap-2 rounded-md border border-dashed border-border bg-muted/30 px-3 py-2 text-[11px] sm:flex-row sm:items-center">
+    <div className="flex flex-col items-start justify-between gap-2 rounded-xl border border-dashed border-border bg-muted/30 px-3 py-2.5 text-[11px] sm:flex-row sm:items-center">
       <div className="text-muted-foreground">
         {loading || !status ? (
           <span>Loading scan history…</span>
@@ -412,7 +415,7 @@ function ScanSummary({
 
 function ErrorBanner({ message }: { message: string }) {
   return (
-    <div className="rounded-md border border-amber-500/30 bg-amber-500/[0.06] p-3 text-xs text-amber-700 dark:text-amber-400">
+    <div className="rounded-xl border border-amber-500/30 bg-amber-500/[0.06] p-3.5 text-xs text-amber-700 dark:text-amber-400">
       <p className="font-semibold">Couldn&apos;t load the live signal status</p>
       <p className="mt-0.5 text-[11px] text-muted-foreground">
         Showing static defaults below. {message}

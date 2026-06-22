@@ -140,15 +140,20 @@ export function BranchProfileCard({ branchId }: { branchId: string | number }) {
   const transient = isTransientProfile(data, error);
 
   return (
-    <Card className="overflow-hidden rounded-2xl border-border/50 shadow-sm">
+    <Card className="surface card-lift overflow-hidden rounded-2xl">
       <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0 border-b border-border/40 bg-muted/20">
-        <div>
-          <CardTitle className="text-sm">Branch Profile</CardTitle>
-          <CardDescription className="text-xs">
-            Live snapshot from your POS used by every MIA campaign. Updated
-            from <code className="text-[11px]">restaurant_db.branch</code> and{" "}
-            <code className="text-[11px]">restaurant_db.coupon</code>.
-          </CardDescription>
+        <div className="flex items-start gap-3">
+          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/15">
+            <Globe className="size-4" />
+          </span>
+          <div>
+            <CardTitle className="text-sm">Branch Profile</CardTitle>
+            <CardDescription className="text-xs">
+              Live snapshot from your POS used by every MIA campaign. Updated
+              from <code className="text-[11px]">restaurant_db.branch</code> and{" "}
+              <code className="text-[11px]">restaurant_db.coupon</code>.
+            </CardDescription>
+          </div>
         </div>
         <div className="flex items-center gap-2">
           {data && !loading && (
@@ -157,10 +162,10 @@ export function BranchProfileCard({ branchId }: { branchId: string | number }) {
               className={
                 ready
                   ? staleOk
-                    ? "bg-amber-100 text-amber-900 hover:bg-amber-100"
-                    : "bg-emerald-100 text-emerald-800 hover:bg-emerald-100"
+                    ? "border-amber-500/30 bg-amber-500/10 text-amber-700 hover:bg-amber-500/10 dark:text-amber-300"
+                    : "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/10 dark:text-emerald-300"
                   : transient
-                    ? "border-amber-300 bg-amber-50 text-amber-900"
+                    ? "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300"
                     : ""
               }
             >
@@ -201,12 +206,12 @@ export function BranchProfileCard({ branchId }: { branchId: string | number }) {
         )}
 
         {error && (
-          <Alert className="border-amber-300 bg-amber-50">
-            <TriangleAlert className="h-4 w-4 text-amber-700" />
-            <AlertTitle className="text-amber-900">
+          <Alert className="border-amber-500/30 bg-amber-500/10">
+            <TriangleAlert className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+            <AlertTitle className="text-amber-700 dark:text-amber-300">
               {retrying ? "Reconnecting to your branch..." : "Could not check branch readiness"}
             </AlertTitle>
-            <AlertDescription className="space-y-2 text-amber-900/80">
+            <AlertDescription className="space-y-2 text-amber-700/90 dark:text-amber-300/90">
               <p>
                 {error}. This is usually a brief database maintenance window — not a missing
                 ordering URL.
@@ -233,10 +238,10 @@ export function BranchProfileCard({ branchId }: { branchId: string | number }) {
         )}
 
         {data && staleOk && (
-          <Alert className="border-amber-200 bg-amber-50/80">
-            <TriangleAlert className="h-4 w-4 text-amber-700" />
-            <AlertTitle className="text-amber-900">Using last-known-good profile</AlertTitle>
-            <AlertDescription className="text-amber-900/80">
+          <Alert className="border-amber-500/30 bg-amber-500/10">
+            <TriangleAlert className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+            <AlertTitle className="text-amber-700 dark:text-amber-300">Using last-known-good profile</AlertTitle>
+            <AlertDescription className="text-amber-700/90 dark:text-amber-300/90">
               Database is in a short maintenance window. MIA is using your cached ordering URL
               {data.last_verified_at ? ` (last verified ${data.last_verified_at})` : ""}. Coupons
               were refreshed from the API.
@@ -247,7 +252,7 @@ export function BranchProfileCard({ branchId }: { branchId: string | number }) {
         {data && (
           <>
             {/* Online ordering URL row */}
-            <div className="rounded-md border border-border/60 p-3">
+            <div className="rounded-xl border border-border/60 bg-card/40 p-4 transition-colors hover:border-primary/20">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-start gap-2">
                   <Globe className="mt-0.5 h-4 w-4 text-muted-foreground" />
@@ -273,7 +278,7 @@ export function BranchProfileCard({ branchId }: { branchId: string | number }) {
                 {url?.status === "ok" ? (
                   <Badge
                     variant="outline"
-                    className="border-emerald-200 bg-emerald-50 text-emerald-800"
+                    className="border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
                   >
                     <CheckCircle2 className="mr-1 h-3 w-3" />
                     Online ordering on
@@ -281,7 +286,7 @@ export function BranchProfileCard({ branchId }: { branchId: string | number }) {
                 ) : url?.status === "error" ? (
                   <Badge
                     variant="outline"
-                    className="border-amber-300 bg-amber-50 text-amber-900"
+                    className="border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300"
                   >
                     <TriangleAlert className="mr-1 h-3 w-3" />
                     Check failed
@@ -309,12 +314,12 @@ export function BranchProfileCard({ branchId }: { branchId: string | number }) {
                 </Alert>
               )}
               {url?.status === "error" && url.reason && (
-                <Alert className="mt-3 border-amber-200 bg-amber-50">
-                  <TriangleAlert className="h-4 w-4 text-amber-700" />
-                  <AlertTitle className="text-amber-900">
+                <Alert className="mt-3 border-amber-500/30 bg-amber-500/10">
+                  <TriangleAlert className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                  <AlertTitle className="text-amber-700 dark:text-amber-300">
                     Could not verify URL
                   </AlertTitle>
-                  <AlertDescription className="text-amber-900/80">
+                  <AlertDescription className="text-amber-700/90 dark:text-amber-300/90">
                     {url.reason}
                   </AlertDescription>
                 </Alert>
@@ -322,7 +327,7 @@ export function BranchProfileCard({ branchId }: { branchId: string | number }) {
             </div>
 
             {/* Active online coupons row */}
-            <div className="rounded-md border border-border/60 p-3">
+            <div className="rounded-xl border border-border/60 bg-card/40 p-4 transition-colors hover:border-primary/20">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-start gap-2">
                   <Tag className="mt-0.5 h-4 w-4 text-muted-foreground" />
@@ -349,7 +354,7 @@ export function BranchProfileCard({ branchId }: { branchId: string | number }) {
                 {coupons && coupons.count > 0 ? (
                   <Badge
                     variant="outline"
-                    className="border-emerald-200 bg-emerald-50 text-emerald-800"
+                    className="border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
                   >
                     <CheckCircle2 className="mr-1 h-3 w-3" />
                     {coupons.count} active
@@ -357,7 +362,7 @@ export function BranchProfileCard({ branchId }: { branchId: string | number }) {
                 ) : coupons?.status === "error" ? (
                   <Badge
                     variant="outline"
-                    className="border-amber-300 bg-amber-50 text-amber-900"
+                    className="border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300"
                   >
                     <TriangleAlert className="mr-1 h-3 w-3" />
                     Check failed
@@ -365,7 +370,7 @@ export function BranchProfileCard({ branchId }: { branchId: string | number }) {
                 ) : (
                   <Badge
                     variant="outline"
-                    className="border-amber-300 bg-amber-50 text-amber-900"
+                    className="border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300"
                   >
                     <TriangleAlert className="mr-1 h-3 w-3" />
                     Brand only
@@ -374,14 +379,14 @@ export function BranchProfileCard({ branchId }: { branchId: string | number }) {
               </div>
 
               {coupons && coupons.sample.length > 0 && (
-                <ul className="mt-3 space-y-1 text-xs">
+                <ul className="mt-3 space-y-1.5 text-xs">
                   {coupons.sample.map((c) => (
                     <li
                       key={c.coupon_id}
-                      className="flex items-center justify-between gap-2 rounded bg-muted/40 px-2 py-1"
+                      className="flex items-center justify-between gap-2 rounded-lg bg-muted/40 px-2.5 py-1.5"
                     >
                       <span className="truncate">{c.name}</span>
-                      <code className="rounded bg-background px-1.5 py-0.5 font-mono text-[11px] text-emerald-700">
+                      <code className="rounded bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[11px] text-emerald-700 dark:text-emerald-300">
                         {c.code}
                       </code>
                     </li>
@@ -395,12 +400,12 @@ export function BranchProfileCard({ branchId }: { branchId: string | number }) {
               )}
 
               {coupons && coupons.count === 0 && coupons.status === "none_active" && (
-                <Alert className="mt-3 border-amber-200 bg-amber-50">
-                  <TriangleAlert className="h-4 w-4 text-amber-700" />
-                  <AlertTitle className="text-amber-900">
+                <Alert className="mt-3 border-amber-500/30 bg-amber-500/10">
+                  <TriangleAlert className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                  <AlertTitle className="text-amber-700 dark:text-amber-300">
                     No discount codes will be sent
                   </AlertTitle>
-                  <AlertDescription className="text-amber-900/80">
+                  <AlertDescription className="text-amber-700/90 dark:text-amber-300/90">
                     MIA only uses coupons created in your POS with{" "}
                     <em>online redemption</em> enabled. Create at least one
                     online coupon to power offer-driven campaigns.
@@ -415,9 +420,9 @@ export function BranchProfileCard({ branchId }: { branchId: string | number }) {
                 {data.warnings.map((w, i) => (
                   <div
                     key={i}
-                    className="mt-1 flex items-start gap-1.5 rounded bg-muted/50 px-2 py-1"
+                    className="mt-1 flex items-start gap-1.5 rounded-lg bg-muted/50 px-2.5 py-1.5"
                   >
-                    <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
+                    <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
                     <span>{w}</span>
                   </div>
                 ))}

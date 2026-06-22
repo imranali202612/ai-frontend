@@ -81,35 +81,76 @@ export function SendToggleSettings({ branchId }: { branchId: string | number }) 
     }
   }
 
+  const live = config?.send_enabled ?? false;
+
   return (
-    <Card>
-      <CardHeader className="flex flex-col gap-1 pb-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-2.5">
-          <span className="grid size-9 place-items-center rounded-md bg-primary/10 text-primary">
-            {config?.send_enabled ? <Send className="size-4" /> : <FileText className="size-4" />}
+    <Card
+      className={`surface card-lift relative overflow-hidden rounded-2xl transition-colors ${
+        live
+          ? "border-rose-500/40 shadow-rose-500/[0.06]"
+          : "border-fuchsia-500/30 shadow-fuchsia-500/[0.05]"
+      }`}
+    >
+      <span
+        aria-hidden
+        className={`pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent to-transparent ${
+          live ? "via-rose-500/50" : "via-fuchsia-500/50"
+        }`}
+      />
+      <CardHeader className="flex flex-col gap-3 pb-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-3">
+          <span
+            className={`grid size-10 shrink-0 place-items-center rounded-xl text-white shadow-md ring-1 ring-black/5 ${
+              live
+                ? "bg-gradient-to-br from-rose-500 to-rose-600 shadow-rose-500/25"
+                : "bg-gradient-to-br from-fuchsia-500 to-violet-600 shadow-fuchsia-500/20"
+            }`}
+          >
+            {live ? <Send className="size-4" /> : <FileText className="size-4" />}
           </span>
-          <div>
+          <div className="min-w-0">
             <CardTitle className="text-sm font-semibold">Send campaigns to customers</CardTitle>
-            <p className="text-[11px] text-muted-foreground">
-              {config?.send_enabled
+            <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
+              {live
                 ? "Live mode · real SMS and email reach customers when you confirm with your password"
                 : "Simulation mode · MIA runs the full pipeline but no message leaves the system"}
             </p>
           </div>
         </div>
-        {loading ? (
-          <Loader2 className="size-4 animate-spin text-muted-foreground" />
-        ) : (
-          <Switch
-            checked={config?.send_enabled ?? false}
-            onCheckedChange={(checked) => setPendingTarget(checked)}
-            disabled={saving || pendingTarget !== null}
-          />
-        )}
+        <div className="flex items-center gap-3 self-start sm:self-auto">
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider ${
+              live
+                ? "bg-rose-500/10 text-rose-700 dark:text-rose-300"
+                : "bg-fuchsia-500/10 text-fuchsia-700 dark:text-fuchsia-300"
+            }`}
+          >
+            <span className="relative flex size-2">
+              {live && (
+                <span className="absolute inline-flex size-full animate-ping rounded-full bg-rose-500 opacity-60" />
+              )}
+              <span
+                className={`relative inline-flex size-2 rounded-full ${
+                  live ? "bg-rose-500" : "bg-fuchsia-500"
+                }`}
+              />
+            </span>
+            {loading ? "…" : live ? "Live" : "Simulation"}
+          </span>
+          {loading ? (
+            <Loader2 className="size-4 animate-spin text-muted-foreground" />
+          ) : (
+            <Switch
+              checked={config?.send_enabled ?? false}
+              onCheckedChange={(checked) => setPendingTarget(checked)}
+              disabled={saving || pendingTarget !== null}
+            />
+          )}
+        </div>
       </CardHeader>
       <CardContent className="space-y-3 text-sm">
-        <div className={`rounded-md border p-3 ${config?.send_enabled ? "border-rose-500/30 bg-rose-500/5" : "border-fuchsia-500/25 bg-fuchsia-500/5"}`}>
-          <div className="flex items-start gap-2">
+        <div className={`rounded-xl border p-4 ${config?.send_enabled ? "border-rose-500/30 bg-rose-500/[0.06]" : "border-fuchsia-500/25 bg-fuchsia-500/[0.05]"}`}>
+          <div className="flex items-start gap-2.5">
             {config?.send_enabled ? (
               <AlertTriangle className="mt-0.5 size-4 shrink-0 text-rose-500" />
             ) : (
@@ -131,14 +172,14 @@ export function SendToggleSettings({ branchId }: { branchId: string | number }) 
         </div>
 
         {config?.updated_by && (
-          <p className="font-mono text-[11px] text-muted-foreground">
+          <p className="rounded-lg bg-muted/40 px-3 py-2 font-mono text-[11px] text-muted-foreground">
             Last changed by {config.updated_by} at {config.updated_at}
             {config.updated_reason && <> — {config.updated_reason}</>}
           </p>
         )}
 
         {pendingTarget !== null && (
-          <div className={`space-y-2 rounded-md border p-3 ${pendingTarget ? "border-rose-500/30 bg-rose-500/5" : "border-fuchsia-500/25 bg-fuchsia-500/5"}`}>
+          <div className={`space-y-3 rounded-xl border p-4 ${pendingTarget ? "border-rose-500/30 bg-rose-500/[0.06]" : "border-fuchsia-500/25 bg-fuchsia-500/[0.05]"}`}>
             <p className="text-sm font-semibold">
               Confirm: {pendingTarget ? "enable live send for this branch?" : "switch back to simulation?"}
             </p>
@@ -163,7 +204,7 @@ export function SendToggleSettings({ branchId }: { branchId: string | number }) 
               <Button
                 onClick={() => flip(pendingTarget)}
                 disabled={saving || !reason.trim()}
-                className={pendingTarget ? "bg-rose-600 hover:bg-rose-500 text-white" : "bg-fuchsia-600 hover:bg-fuchsia-500 text-white"}
+                className={pendingTarget ? "shine bg-rose-600 hover:bg-rose-500 text-white" : "shine bg-fuchsia-600 hover:bg-fuchsia-500 text-white"}
                 size="sm"
               >
                 {saving ? <Loader2 className="mr-1.5 size-4 animate-spin" /> : null}

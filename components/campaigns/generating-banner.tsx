@@ -146,7 +146,7 @@ export function GeneratingBanner() {
         return (
           <div
             key={r.decisionId}
-            className={`anim-fade-up flex flex-col items-start gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between ${
+            className={`anim-fade-up card-lift flex flex-col items-start gap-3 rounded-2xl border p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between ${
               status === "ready"
                 ? "border-emerald-500/40 bg-gradient-to-r from-emerald-500/10 to-emerald-500/5"
                 : status === "blocked"
@@ -158,7 +158,7 @@ export function GeneratingBanner() {
           >
             <div className="flex items-center gap-3">
               <span
-                className={`grid size-9 place-items-center rounded-full ring-1 ${
+                className={`grid size-10 place-items-center rounded-xl ring-1 ${
                   status === "ready"
                     ? "bg-emerald-500/15 text-emerald-600 ring-emerald-500/30 dark:text-emerald-400"
                     : status === "blocked"
@@ -200,6 +200,7 @@ export function GeneratingBanner() {
               {status === "ready" && (
                 <Button
                   size="sm"
+                  className="shine"
                   onClick={() => {
                     dismiss(r.decisionId);
                     router.push(`/studio/campaigns/${r.decisionId}`);

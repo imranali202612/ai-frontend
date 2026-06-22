@@ -78,14 +78,14 @@ export function MiaControlPanel({ branchId }: { branchId: string | number }) {
   const running = state?.status === "running";
 
   return (
-    <InvestorCard>
+    <InvestorCard accent className="surface card-lift">
       <InvestorCardHeader>
         <div className="flex items-center gap-3">
           <span
-            className={`grid size-9 place-items-center rounded-xl ring-1 ${
+            className={`grid size-10 place-items-center rounded-xl text-white shadow-md ring-1 ring-black/5 ${
               running
-                ? "bg-emerald-500/10 text-emerald-600 ring-emerald-500/20"
-                : "bg-muted text-muted-foreground ring-border"
+                ? "bg-gradient-to-br from-emerald-500 to-teal-600 shadow-emerald-500/25"
+                : "bg-gradient-to-br from-muted-foreground/60 to-muted-foreground/40 shadow-black/5"
             }`}
           >
             {running ? <Power className="size-4" /> : <PowerOff className="size-4" />}
@@ -100,17 +100,22 @@ export function MiaControlPanel({ branchId }: { branchId: string | number }) {
           </div>
         </div>
         <span
-          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
+          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold uppercase tracking-wider ${
             running
-              ? "bg-emerald-500/10 text-emerald-700"
-              : "bg-amber-500/10 text-amber-700"
+              ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+              : "bg-amber-500/10 text-amber-700 dark:text-amber-300"
           }`}
         >
-          <span
-            className={`size-1.5 rounded-full ${
-              running ? "bg-emerald-500 animate-pulse" : "bg-amber-500"
-            }`}
-          />
+          <span className="relative flex size-2">
+            {running && (
+              <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500 opacity-60" />
+            )}
+            <span
+              className={`relative inline-flex size-2 rounded-full ${
+                running ? "bg-emerald-500" : "bg-amber-500"
+              }`}
+            />
+          </span>
           {loading ? "…" : running ? "Running" : "Stopped"}
         </span>
       </InvestorCardHeader>
@@ -118,6 +123,7 @@ export function MiaControlPanel({ branchId }: { branchId: string | number }) {
         <div className="flex flex-wrap items-center gap-2">
           <Button
             size="sm"
+            className="shine"
             onClick={() => void toggle(true)}
             disabled={busy || loading || running}
           >
@@ -134,10 +140,14 @@ export function MiaControlPanel({ branchId }: { branchId: string | number }) {
           <Button size="sm" variant="ghost" onClick={() => void load()} disabled={busy}>
             <RefreshCw className="mr-1.5 size-4" /> Refresh
           </Button>
-          {error && <span className="text-xs text-destructive">Error: {error}</span>}
+          {error && (
+            <span className="rounded-md bg-destructive/10 px-2 py-1 text-xs font-medium text-destructive">
+              Error: {error}
+            </span>
+          )}
         </div>
         {state && !state.pilot_enabled && (
-          <p className="mt-2 text-[11px] text-muted-foreground">
+          <p className="mt-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] leading-relaxed text-amber-700 dark:text-amber-300">
             Note: this branch is not in MIA pilot scope, so monitoring stays stopped until an admin adds it.
           </p>
         )}

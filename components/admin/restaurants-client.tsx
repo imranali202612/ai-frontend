@@ -12,6 +12,7 @@ import {
   UserPlus,
   Users,
 } from "lucide-react";
+import { Stagger, StaggerItem } from "@/components/motion/primitives";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -172,56 +173,198 @@ export function RestaurantsClient({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
-        <p className="text-sm text-muted-foreground">
-          {branches.length} pilot {branches.length === 1 ? "restaurant" : "restaurants"}
-          {membership.data?.branches?.some((b) => b.source === "dynamic")
-            ? ` · ${membership.data.branches.filter((b) => b.source === "dynamic").length} added by admins`
-            : ""}
-        </p>
+      <div className="surface flex flex-col items-start justify-between gap-3 rounded-2xl p-4 sm:flex-row sm:items-center sm:p-5">
+        <div className="flex items-center gap-3">
+          <span className="grid size-10 place-items-center rounded-xl bg-gradient-to-br from-primary to-brand text-primary-foreground shadow-md shadow-primary/25">
+            <Store className="size-5" />
+          </span>
+          <p className="text-sm text-muted-foreground">
+            <span className="text-base font-semibold tabular-nums text-foreground">
+              {branches.length}
+            </span>{" "}
+            pilot {branches.length === 1 ? "restaurant" : "restaurants"}
+            {membership.data?.branches?.some((b) => b.source === "dynamic")
+              ? ` · ${membership.data.branches.filter((b) => b.source === "dynamic").length} added by admins`
+              : ""}
+          </p>
+        </div>
         <AddRestaurantDialog />
       </div>
 
-      <Card>
-        <CardContent className="px-0">
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="min-w-[260px]">Restaurant</TableHead>
-                  <TableHead className="w-[110px]">Pilot</TableHead>
-                  <TableHead>Timezone</TableHead>
-                  <TableHead className="text-right">Customers</TableHead>
-                  <TableHead className="text-right">Orders 7d</TableHead>
-                  <TableHead>Operators</TableHead>
-                  <TableHead>Last decision</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {branches.map((b) => {
-                  const operators = operatorsByBranch[String(b.branch_id)] || [];
-                  return (
-                    <BranchRow
-                      key={b.branch_id}
-                      branch={b}
-                      operators={operators}
-                      pilotMeta={sourceById.get(b.branch_id) || null}
-                    />
-                  );
-                })}
-                {branches.length === 0 && (
-                  <TableRow>
-                    <TableCell colSpan={8} className="py-10 text-center text-sm text-muted-foreground">
-                      No restaurants yet. Click <span className="font-medium">Add restaurant</span> to enable MIA for one.
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
+      {branches.length === 0 ? (
+        <div className="surface flex flex-col items-center justify-center gap-3 rounded-2xl border-dashed py-14 text-center">
+          <span className="grid size-12 place-items-center rounded-2xl bg-muted text-muted-foreground">
+            <Store className="size-6" />
+          </span>
+          <p className="text-sm font-medium">No restaurants yet</p>
+          <p className="max-w-sm text-sm text-muted-foreground">
+            Click <span className="font-medium text-foreground">Add restaurant</span> to enable MIA
+            for one.
+          </p>
+        </div>
+      ) : (
+        <>
+          {/* Desktop — full dense table */}
+          <Card className="surface hidden overflow-hidden rounded-2xl md:block">
+            <CardContent className="px-0">
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="min-w-[260px]">Restaurant</TableHead>
+                      <TableHead className="w-[110px]">Pilot</TableHead>
+                      <TableHead>Timezone</TableHead>
+                      <TableHead className="text-right">Customers</TableHead>
+                      <TableHead className="text-right">Orders 7d</TableHead>
+                      <TableHead>Operators</TableHead>
+                      <TableHead>Last decision</TableHead>
+                      <TableHead className="text-right">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {branches.map((b) => {
+                      const operators = operatorsByBranch[String(b.branch_id)] || [];
+                      return (
+                        <BranchRow
+                          key={b.branch_id}
+                          branch={b}
+                          operators={operators}
+                          pilotMeta={sourceById.get(b.branch_id) || null}
+                        />
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Mobile — stacked card list */}
+          <Stagger className="grid gap-3 md:hidden" gap={0.06}>
+            {branches.map((b) => {
+              const operators = operatorsByBranch[String(b.branch_id)] || [];
+              return (
+                <StaggerItem key={b.branch_id}>
+                  <BranchCard
+                    branch={b}
+                    operators={operators}
+                    pilotMeta={sourceById.get(b.branch_id) || null}
+                  />
+                </StaggerItem>
+              );
+            })}
+          </Stagger>
+        </>
+      )}
+    </div>
+  );
+}
+
+function BranchCard({
+  branch,
+  operators,
+  pilotMeta,
+}: {
+  branch: BranchSummary;
+  operators: AdminUser[];
+  pilotMeta: AdminPilotBranch | null;
+}) {
+  const isDynamic = pilotMeta?.source === "dynamic";
+  return (
+    <div className="surface card-lift rounded-2xl p-4">
+      <div className="flex items-start gap-3">
+        <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
+          <Store className="size-5" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <p className="line-clamp-1 font-semibold">{branch.name}</p>
+            {isDynamic && (
+              <Badge variant="outline" className="text-[10px]">
+                added by admin
+              </Badge>
+            )}
           </div>
-        </CardContent>
-      </Card>
+          <p className="text-xs text-muted-foreground">
+            #{branch.branch_id} · {branch.timezone}
+          </p>
+        </div>
+        <PilotToggle
+          branchId={branch.branch_id}
+          branchName={branch.name}
+          isDynamic={isDynamic}
+        />
+      </div>
+
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <div className="rounded-xl border border-border/60 bg-card/40 px-3 py-2">
+          <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+            Customers
+          </p>
+          <p className="text-base font-semibold tabular-nums">
+            {formatNumber(branch.customer_count)}
+          </p>
+        </div>
+        <div className="rounded-xl border border-border/60 bg-card/40 px-3 py-2">
+          <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+            Orders 7d
+          </p>
+          <p className="text-base font-semibold tabular-nums">
+            {formatNumber(branch.orders_7d)}
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-3 space-y-2 text-sm">
+        <div className="flex items-start justify-between gap-3">
+          <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            Operators
+          </span>
+          {operators.length === 0 ? (
+            <Badge variant="outline" className="gap-1.5 text-muted-foreground">
+              <Users className="size-3.5" />
+              None
+            </Badge>
+          ) : (
+            <div className="flex min-w-0 flex-col items-end gap-0.5 text-right">
+              {operators.slice(0, 3).map((op) => (
+                <span key={op.username} className="text-xs">
+                  <span className="font-medium">{op.email}</span>
+                  {!op.enabled && (
+                    <Badge variant="destructive" className="ml-1.5 text-[10px]">
+                      disabled
+                    </Badge>
+                  )}
+                </span>
+              ))}
+              {operators.length > 3 && (
+                <span className="text-xs text-muted-foreground">
+                  +{operators.length - 3} more
+                </span>
+              )}
+            </div>
+          )}
+        </div>
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            Last decision
+          </span>
+          <span className="text-xs text-muted-foreground">
+            {branch.last_decision_time
+              ? formatRestaurantDateTime(branch.last_decision_time, branch.timezone)
+              : "—"}
+          </span>
+        </div>
+      </div>
+
+      <div className="mt-4 flex items-center justify-end gap-1.5 border-t border-border/50 pt-3">
+        <OnboardOperatorDialog branch={branch} />
+        <Button asChild size="sm" variant="ghost">
+          <Link href={`/admin/branches/${branch.branch_id}`}>
+            Open <ArrowRight className="ml-1 size-3.5" />
+          </Link>
+        </Button>
+      </div>
     </div>
   );
 }
@@ -237,10 +380,10 @@ function BranchRow({
 }) {
   const isDynamic = pilotMeta?.source === "dynamic";
   return (
-    <TableRow>
+    <TableRow className="group">
       <TableCell>
-        <div className="flex items-center gap-2">
-          <div className="grid size-8 place-items-center rounded-md bg-primary/10 text-primary">
+        <div className="flex items-center gap-2.5">
+          <div className="grid size-9 place-items-center rounded-xl bg-primary/10 text-primary transition-colors group-hover:bg-primary/15">
             <Store className="size-4" />
           </div>
           <div className="min-w-0">
@@ -650,7 +793,7 @@ function CredentialRow({
   copied: boolean;
 }) {
   return (
-    <div className="rounded-md border border-border bg-background p-3">
+    <div className="rounded-xl border border-border bg-muted/30 p-3">
       <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
         {label}
       </p>

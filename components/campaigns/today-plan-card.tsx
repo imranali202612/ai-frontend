@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import type { ComponentType } from "react";
 
+import { Reveal } from "@/components/motion/primitives";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -64,59 +65,64 @@ export function TodayPlanCard({ plan }: { plan: TodayPlan }) {
   const hasSuggestions = plan.suggestions.length > 0;
 
   return (
-    <Card className="overflow-hidden border-primary/30">
-      <CardHeader className="flex flex-col gap-2 pb-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3">
-          <div className="grid size-10 place-items-center rounded-lg bg-primary/10 text-primary">
-            <Target className="size-5" />
-          </div>
-          <div>
-            <CardTitle className="text-lg font-semibold">Today's MIA Plan</CardTitle>
-            <p className="text-xs text-muted-foreground">
-              {plan.branch_name} · refreshed {generatedAt}
-            </p>
-          </div>
+    <Reveal direction="up">
+      <Card className="surface card-lift relative overflow-hidden rounded-2xl border-primary/30">
+        <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden opacity-50">
+          <div className="aurora-field" />
         </div>
-        <PlanSummaryStats plan={plan} />
-      </CardHeader>
+        <CardHeader className="flex flex-col gap-2 pb-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <div className="grid size-11 place-items-center rounded-xl bg-gradient-to-br from-primary to-brand text-white shadow-md shadow-primary/25 ring-1 ring-black/5">
+              <Target className="size-5" />
+            </div>
+            <div>
+              <CardTitle className="text-lg font-semibold tracking-tight">Today&apos;s MIA Plan</CardTitle>
+              <p className="text-xs text-muted-foreground">
+                {plan.branch_name} · refreshed {generatedAt}
+              </p>
+            </div>
+          </div>
+          <PlanSummaryStats plan={plan} />
+        </CardHeader>
 
-      <CardContent className="space-y-4">
-        {hasSuggestions ? (
-          <SuggestionsGrid suggestions={plan.suggestions} />
-        ) : (
-          <NothingToDoState plan={plan} />
-        )}
+        <CardContent className="space-y-5">
+          {hasSuggestions ? (
+            <SuggestionsGrid suggestions={plan.suggestions} />
+          ) : (
+            <NothingToDoState plan={plan} />
+          )}
 
-        {plan.skipped.length > 0 && (
-          <>
-            <Separator />
-            <SkippedBlock skipped={plan.skipped} />
-          </>
-        )}
+          {plan.skipped.length > 0 && (
+            <>
+              <Separator />
+              <SkippedBlock skipped={plan.skipped} />
+            </>
+          )}
 
-        <Separator />
-        <LookedAtPanel plan={plan} />
-      </CardContent>
-    </Card>
+          <Separator />
+          <LookedAtPanel plan={plan} />
+        </CardContent>
+      </Card>
+    </Reveal>
   );
 }
 
 function PlanSummaryStats({ plan }: { plan: TodayPlan }) {
   return (
-    <div className="flex flex-wrap items-center gap-3 text-xs">
-      <Badge variant="outline" className="gap-1.5">
+    <div className="flex flex-wrap items-center gap-2 text-xs">
+      <Badge variant="outline" className="gap-1.5 rounded-full">
         <Users className="size-3.5" />
         {formatNumber(plan.summary.total_customers)} customers
       </Badge>
       {plan.summary.actionable_segments > 0 && (
-        <Badge variant="outline" className="gap-1.5 border-primary/30 text-primary">
+        <Badge variant="outline" className="gap-1.5 rounded-full border-primary/30 bg-primary/5 text-primary">
           <Sparkles className="size-3.5" />
           {plan.summary.actionable_segments} suggestion
           {plan.summary.actionable_segments === 1 ? "" : "s"}
         </Badge>
       )}
       {plan.summary.skipped_segments > 0 && (
-        <Badge variant="outline" className="gap-1.5 text-muted-foreground">
+        <Badge variant="outline" className="gap-1.5 rounded-full text-muted-foreground">
           <Clock className="size-3.5" />
           {plan.summary.skipped_segments} cooling down
         </Badge>
@@ -139,11 +145,11 @@ function SuggestionCard({ s }: { s: PulseSuggestion }) {
   const Icon = SEGMENT_ICON[s.segment] || Sparkles;
   return (
     <div
-      className={`anim-fade-up card-lift group relative flex flex-col gap-3 rounded-xl border p-4 ${URGENCY_STYLES[s.urgency]}`}
+      className={`anim-fade-up card-lift group relative flex flex-col gap-3 rounded-2xl border p-4 ${URGENCY_STYLES[s.urgency]}`}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <div className="grid size-10 place-items-center rounded-lg border border-border bg-background text-foreground transition-transform duration-300 group-hover:scale-105">
+          <div className="grid size-10 place-items-center rounded-xl border border-border bg-card text-foreground shadow-sm transition-transform duration-300 group-hover:scale-105">
             <Icon className="size-4" />
           </div>
           <div className="min-w-0">
@@ -154,14 +160,14 @@ function SuggestionCard({ s }: { s: PulseSuggestion }) {
             </p>
           </div>
         </div>
-        <Badge variant="outline" className={`shrink-0 ${URGENCY_PILL[s.urgency]}`}>
+        <Badge variant="outline" className={`shrink-0 rounded-full ${URGENCY_PILL[s.urgency]}`}>
           {URGENCY_LABEL[s.urgency]}
         </Badge>
       </div>
 
       <p className="text-xs leading-relaxed text-muted-foreground">{s.body}</p>
 
-      <div className="rounded-lg border border-border/60 bg-background/80 p-3 text-xs backdrop-blur-sm">
+      <div className="rounded-xl border border-border/60 bg-card/70 p-3 text-xs backdrop-blur-sm">
         <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
           Suggested offer
         </p>
@@ -169,7 +175,7 @@ function SuggestionCard({ s }: { s: PulseSuggestion }) {
       </div>
 
       <div className="flex items-center justify-end gap-2 pt-1">
-        <Button asChild size="sm" className="shadow-sm">
+        <Button asChild size="sm" className="shine shadow-sm">
           <Link href={s.prefill_url}>
             Generate this campaign{" "}
             <ArrowRight className="ml-1 size-3.5 transition-transform group-hover:translate-x-0.5" />
@@ -183,8 +189,12 @@ function SuggestionCard({ s }: { s: PulseSuggestion }) {
 function NothingToDoState({ plan }: { plan: TodayPlan }) {
   const isDataIssue = !plan.looked_at.rfm_summary_present || plan.looked_at.rfm_total_customers === 0;
   return (
-    <div className="rounded-lg border border-dashed border-border p-6 text-center">
-      <div className="mx-auto grid size-11 place-items-center rounded-full bg-muted">
+    <div className="rounded-2xl border border-dashed border-border bg-muted/20 p-8 text-center">
+      <div
+        className={`mx-auto grid size-12 place-items-center rounded-full ${
+          isDataIssue ? "bg-amber-500/10" : "bg-emerald-500/10"
+        }`}
+      >
         {isDataIssue ? (
           <AlertCircle className="size-5 text-amber-600 dark:text-amber-400" />
         ) : (
@@ -221,7 +231,7 @@ function SkippedBlock({ skipped }: { skipped: PulseSkipped[] }) {
         {skipped.map((s) => (
           <div
             key={s.segment}
-            className="rounded-md border border-border/70 bg-muted/30 p-2.5 text-xs"
+            className="rounded-xl border border-border/70 bg-muted/30 p-3 text-xs"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="font-medium text-foreground">{s.label}</span>
@@ -241,7 +251,7 @@ function SkippedBlock({ skipped }: { skipped: PulseSkipped[] }) {
 function LookedAtPanel({ plan }: { plan: TodayPlan }) {
   const segments = Object.entries(plan.looked_at.rfm_segment_counts || {});
   return (
-    <div className="rounded-md border border-border/70 bg-muted/20 p-3 text-xs">
+    <div className="rounded-xl border border-border/70 bg-muted/20 p-4 text-xs">
       <p className="mb-2 flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
         <Database className="size-3.5" />
         What MIA looked at today

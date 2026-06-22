@@ -6,7 +6,7 @@
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
 
-  --radius: 0.625rem;
+  --radius: 0.75rem;
 }
 
 @theme inline {
@@ -50,6 +50,8 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 10px);
+  --radius-3xl: calc(var(--radius) + 18px);
 }
 
 :root {
@@ -65,7 +67,7 @@
   --halo-primary: oklch(0.375 0.059 201.7 / 0.18);
   --halo-brand: oklch(0.709 0.118 180.7 / 0.2);
 
-  --background: oklch(1 0 0);
+  --background: oklch(0.99 0.004 196);
   --foreground: oklch(0.18 0.02 220);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.18 0.02 220);
@@ -97,14 +99,18 @@
   --sidebar-accent-foreground: oklch(0.32 0.05 200);
   --sidebar-border: oklch(0.93 0.012 200);
   --sidebar-ring: oklch(0.615 0.106 182.6);
+
+  /* Cursor-spotlight coordinates (updated by JS in SpotlightCard) */
+  --mx: 50%;
+  --my: 50%;
 }
 
 .dark {
-  --background: oklch(0.16 0.02 208); /* near pine ink */
+  --background: oklch(0.155 0.021 213); /* near pine ink */
   --foreground: oklch(0.97 0.005 200);
-  --card: oklch(0.21 0.025 205);
+  --card: oklch(0.205 0.025 208);
   --card-foreground: oklch(0.97 0.005 200);
-  --popover: oklch(0.21 0.025 205);
+  --popover: oklch(0.205 0.025 208);
   --popover-foreground: oklch(0.97 0.005 200);
   --primary: oklch(0.709 0.118 180.7); /* emerald rises on dark for contrast */
   --primary-foreground: oklch(0.18 0.04 205);
@@ -139,17 +145,52 @@
     border-color: var(--color-border);
   }
 
+  html {
+    scroll-behavior: smooth;
+  }
+
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-feature-settings: "cv11", "ss01";
     -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Unified, accessible focus ring across all interactive elements. */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
+  }
+
+  ::selection {
+    background: oklch(0.709 0.118 180.7 / 0.25);
+  }
+
+  /* Refined, brand-tinted scrollbar (WebKit). */
+  ::-webkit-scrollbar {
+    width: 11px;
+    height: 11px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: oklch(0.615 0.106 182.6 / 0.28);
+    border-radius: 999px;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: oklch(0.615 0.106 182.6 / 0.5);
+    background-clip: padding-box;
   }
 }
 
-/* -----------------------------------------------------------
-   Motion utilities — restrained, premium SaaS pace
-   ----------------------------------------------------------- */
+/* ===========================================================
+   KEYFRAMES
+   =========================================================== */
 
 @keyframes fade-up {
   from {
@@ -200,6 +241,109 @@
   }
 }
 
+@keyframes aurora-drift {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  33% {
+    transform: translate3d(3%, -2%, 0) scale(1.08);
+  }
+  66% {
+    transform: translate3d(-2%, 3%, 0) scale(0.96);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes spin-slow {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes gradient-pan {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes pulse-ring {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.6;
+  }
+  70% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes shine-sweep {
+  0% {
+    transform: translateX(-130%) skewX(-18deg);
+  }
+  60%,
+  100% {
+    transform: translateX(280%) skewX(-18deg);
+  }
+}
+
+@keyframes glow-breathe {
+  0%,
+  100% {
+    opacity: 0.5;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.05);
+  }
+}
+
+@keyframes draw-check {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes flow-dash {
+  to {
+    stroke-dashoffset: -16;
+  }
+}
+
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* ===========================================================
+   ENTRANCE / MOTION UTILITIES — restrained, premium SaaS pace
+   =========================================================== */
+
 .anim-fade-up {
   opacity: 0;
   animation: fade-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
@@ -210,12 +354,21 @@
   animation: fade-in 0.6s ease-out forwards;
 }
 
+.anim-rise {
+  opacity: 0;
+  animation: rise-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
 .anim-float-soft {
   animation: float-soft 9s ease-in-out infinite;
 }
 
 .anim-accent-pulse {
-  animation: accent-pulse 2.4s ease-in-out 1;
+  animation: accent-pulse 2.4s ease-in-out infinite;
+}
+
+.anim-spin-slow {
+  animation: spin-slow 18s linear infinite;
 }
 
 .delay-100 {
@@ -266,23 +419,70 @@
   animation-delay: 560ms;
 }
 
-/* -----------------------------------------------------------
-   Card hover utilities — premium-feeling lift, no library required
-   ----------------------------------------------------------- */
+/* ===========================================================
+   SURFACES — layered cards with depth for light + dark
+   =========================================================== */
 
+.surface {
+  position: relative;
+  border: 1px solid oklch(0.375 0.059 201.7 / 0.08);
+  background: var(--card);
+  border-radius: var(--radius-2xl);
+  box-shadow:
+    0 1px 2px oklch(0.2 0.03 220 / 0.04),
+    0 10px 30px -18px oklch(0.375 0.059 201.7 / 0.16);
+}
+.dark .surface {
+  border-color: oklch(1 0 0 / 0.07);
+  background: linear-gradient(
+    180deg,
+    oklch(0.23 0.027 208) 0%,
+    oklch(0.2 0.024 208) 100%
+  );
+  box-shadow:
+    0 1px 0 oklch(1 0 0 / 0.03) inset,
+    0 18px 40px -24px oklch(0 0 0 / 0.6);
+}
+
+/* Card hover — premium-feeling lift, no library required */
 .card-lift {
   transition:
-    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
 }
 .card-lift:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 12px 28px -16px oklch(0.375 0.059 201.7 / 0.18);
-  border-color: oklch(0.615 0.106 182.6 / 0.4);
+  transform: translateY(-3px);
+  box-shadow: 0 18px 40px -20px oklch(0.375 0.059 201.7 / 0.28);
+  border-color: oklch(0.615 0.106 182.6 / 0.45);
 }
 .dark .card-lift:hover {
-  box-shadow: 0 14px 32px -16px oklch(0.709 0.118 180.7 / 0.28);
+  box-shadow: 0 22px 48px -20px oklch(0.709 0.118 180.7 / 0.32);
+}
+
+/* Cursor-tracking spotlight glow. Pair with SpotlightCard (sets --mx/--my). */
+.spotlight {
+  position: relative;
+  isolation: isolate;
+}
+.spotlight::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    340px circle at var(--mx) var(--my),
+    oklch(0.709 0.118 180.7 / 0.16),
+    transparent 60%
+  );
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  pointer-events: none;
+  z-index: 0;
+}
+.spotlight:hover::before {
+  opacity: 1;
 }
 
 /* Animated, faintly-glowing accent border for hero tiles. */
@@ -297,25 +497,82 @@
   border-radius: inherit;
   background: linear-gradient(
     140deg,
-    oklch(0.709 0.118 180.7 / 0.0) 30%,
+    oklch(0.709 0.118 180.7 / 0) 30%,
     oklch(0.709 0.118 180.7 / 0.55) 50%,
-    oklch(0.709 0.118 180.7 / 0.0) 70%
+    oklch(0.709 0.118 180.7 / 0) 70%
   );
   background-size: 220% 220%;
-  animation: accent-glow-sweep 6s ease-in-out infinite;
+  animation: gradient-pan 6s ease-in-out infinite;
   z-index: -1;
   opacity: 0.55;
   pointer-events: none;
 }
 
-@keyframes accent-glow-sweep {
-  0%,
-  100% {
-    background-position: 0% 0%;
-  }
-  50% {
-    background-position: 100% 100%;
-  }
+/* Animated gradient border ring (for premium / CTA tiles). */
+.gradient-border {
+  position: relative;
+  isolation: isolate;
+}
+.gradient-border::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: linear-gradient(
+    130deg,
+    var(--brand-bright),
+    oklch(0.615 0.106 182.6 / 0.2) 40%,
+    transparent 60%,
+    var(--brand-deep)
+  );
+  background-size: 200% 200%;
+  animation: gradient-pan 7s ease-in-out infinite;
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+/* Shine sweep — for buttons / badges on hover. */
+.shine {
+  position: relative;
+  overflow: hidden;
+}
+.shine::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 45%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    oklch(1 0 0 / 0.28),
+    transparent
+  );
+  transform: translateX(-130%) skewX(-18deg);
+  pointer-events: none;
+}
+.shine:hover::after {
+  animation: shine-sweep 0.9s ease;
+}
+
+/* Pulsing presence ring (for "live" status dots). */
+.pulse-ring {
+  position: relative;
+}
+.pulse-ring::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: currentColor;
+  animation: pulse-ring 2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  z-index: -1;
 }
 
 /* Skeleton utility for streaming UI while data is in flight. */
@@ -340,6 +597,10 @@
   background-size: 200% 100%;
 }
 
+/* ===========================================================
+   AMBIENT BACKGROUNDS
+   =========================================================== */
+
 /* Subtle aurora background for hero/empty states. */
 .bg-aurora {
   background-image:
@@ -352,9 +613,66 @@
     radial-gradient(50% 50% at 90% 80%, oklch(0.709 0.118 180.7 / 0.06), transparent 65%);
 }
 
-/* -----------------------------------------------------------
-   ChironAI-inspired premium utilities (MIA adaptation)
-   ----------------------------------------------------------- */
+/* Animated, slowly-drifting aurora blobs. Place inside a relatively
+   positioned, overflow-hidden container as a -z-10 layer. */
+.aurora-field {
+  position: absolute;
+  inset: -20% -10%;
+  pointer-events: none;
+  filter: blur(60px);
+  opacity: 0.7;
+}
+.aurora-field::before,
+.aurora-field::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+}
+.aurora-field::before {
+  width: 46%;
+  height: 60%;
+  left: 4%;
+  top: 0;
+  background: radial-gradient(circle, oklch(0.709 0.118 180.7 / 0.5), transparent 70%);
+  animation: aurora-drift 18s ease-in-out infinite;
+}
+.aurora-field::after {
+  width: 44%;
+  height: 56%;
+  right: 2%;
+  bottom: 0;
+  background: radial-gradient(circle, oklch(0.375 0.059 201.7 / 0.45), transparent 70%);
+  animation: aurora-drift 22s ease-in-out infinite reverse;
+}
+.dark .aurora-field {
+  opacity: 0.55;
+}
+
+/* Faint grid + dotgrid texture for section backgrounds. */
+.bg-grid {
+  background-image:
+    linear-gradient(to right, oklch(0.5 0.02 220 / 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, oklch(0.5 0.02 220 / 0.06) 1px, transparent 1px);
+  background-size: 40px 40px;
+  mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 50%, transparent 100%);
+}
+.dark .bg-grid {
+  background-image:
+    linear-gradient(to right, oklch(0.7 0.02 200 / 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, oklch(0.7 0.02 200 / 0.05) 1px, transparent 1px);
+}
+
+.bg-dotgrid {
+  background-image: radial-gradient(oklch(0.5 0.02 220 / 0.12) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+.dark .bg-dotgrid {
+  background-image: radial-gradient(oklch(0.7 0.02 200 / 0.08) 1px, transparent 1px);
+}
+
+/* ===========================================================
+   CHIRON-INSPIRED PREMIUM SURFACES
+   =========================================================== */
 
 .bg-mesh-chiron {
   background-color: oklch(0.16 0.03 205);
@@ -397,6 +715,23 @@
   color: transparent;
 }
 
+/* Animated brand gradient text (slow pan) — for hero headlines. */
+.gradient-text-animate {
+  background-image: linear-gradient(
+    100deg,
+    var(--brand-bright),
+    var(--brand) 30%,
+    var(--brand-deep) 55%,
+    var(--brand) 75%,
+    var(--brand-bright)
+  );
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: gradient-pan 8s ease-in-out infinite;
+}
+
 .glass-panel {
   border: 1px solid oklch(1 0 0 / 0.08);
   background: oklch(1 0 0 / 0.04);
@@ -413,14 +748,14 @@
 
 .nav-glass {
   border-bottom: 1px solid oklch(1 0 0 / 0.08);
-  background: oklch(0.14 0.025 207 / 0.82);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: oklch(0.14 0.025 207 / 0.72);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
 }
 
 :root:not(.dark) .nav-glass {
   border-bottom-color: oklch(0.375 0.059 201.7 / 0.1);
-  background: oklch(1 0 0 / 0.82);
+  background: oklch(1 0 0 / 0.72);
 }
 
 .sidebar-glass {
@@ -466,7 +801,10 @@
   background: linear-gradient(90deg, var(--brand-bright), var(--brand-deep));
 }
 
-/* Studio shell — investor-grade sidebar + canvas */
+/* ===========================================================
+   STUDIO SHELL — investor-grade sidebar + canvas
+   =========================================================== */
+
 .studio-sidebar {
   background: var(--sidebar);
   border-right: 1px solid var(--sidebar-border);
@@ -480,7 +818,7 @@
 }
 
 .studio-main {
-  background: oklch(0.99 0.004 200);
+  background: var(--background);
   background-image:
     radial-gradient(55% 45% at 100% 0%, oklch(0.615 0.106 182.6 / 0.05), transparent 55%),
     radial-gradient(40% 35% at 0% 100%, oklch(0.375 0.059 201.7 / 0.04), transparent 50%);
@@ -492,6 +830,10 @@
     radial-gradient(55% 45% at 100% 0%, oklch(0.709 0.118 180.7 / 0.06), transparent 55%),
     radial-gradient(40% 35% at 0% 100%, oklch(0.709 0.118 180.7 / 0.03), transparent 50%);
 }
+
+/* ===========================================================
+   DATA TABLES
+   =========================================================== */
 
 .investor-table thead th {
   font-size: 0.65rem;
@@ -509,14 +851,33 @@
   background: oklch(0.615 0.106 182.6 / 0.06);
 }
 
+/* ===========================================================
+   REDUCED MOTION
+   =========================================================== */
+
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
   .anim-fade-up,
   .anim-fade-in,
+  .anim-rise,
   .anim-float-soft,
   .anim-accent-pulse,
+  .anim-spin-slow,
   .accent-glow::before,
+  .gradient-border::after,
+  .gradient-text-animate,
+  .aurora-field::before,
+  .aurora-field::after,
+  .pulse-ring::after,
+  .shine::after,
   .skeleton {
     animation: none !important;
+  }
+  .anim-fade-up,
+  .anim-fade-in,
+  .anim-rise {
     opacity: 1 !important;
     transform: none !important;
   }

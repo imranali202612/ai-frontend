@@ -148,7 +148,7 @@ export function AddRestaurantDialog() {
         else setOpen(true);
       }}
     >
-      <Button onClick={() => setOpen(true)}>
+      <Button onClick={() => setOpen(true)} className="shine">
         <PlusCircle className="mr-1.5 size-4" />
         Add restaurant
       </Button>
@@ -272,7 +272,7 @@ export function AddRestaurantDialog() {
                   >
                     Look up another
                   </Button>
-                  <Button type="submit" disabled={add.isPending}>
+                  <Button type="submit" disabled={add.isPending} className="shine">
                     {add.isPending && <Loader2 className="mr-1 size-4 animate-spin" />}
                     {preview.already_in_scope ? "Re-confirm" : "Add to MIA pilot"}
                   </Button>
@@ -292,9 +292,9 @@ export function AddRestaurantDialog() {
 
 function PreviewCard({ preview }: { preview: BranchPreview }) {
   return (
-    <div className="rounded-lg border border-border bg-muted/30 p-4">
-      <div className="flex items-center gap-2">
-        <div className="grid size-9 place-items-center rounded-md bg-primary/10 text-primary">
+    <div className="rounded-2xl border border-border bg-gradient-to-br from-primary/[0.06] via-muted/30 to-muted/30 p-4">
+      <div className="flex items-center gap-2.5">
+        <div className="grid size-10 place-items-center rounded-xl bg-gradient-to-br from-primary to-brand text-primary-foreground shadow-md shadow-primary/25">
           <Store className="size-4" />
         </div>
         <div className="min-w-0">
@@ -325,7 +325,7 @@ function PreviewCard({ preview }: { preview: BranchPreview }) {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-md bg-background p-2">
+    <div className="rounded-xl border border-border/60 bg-card/60 p-2.5">
       <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
         {label}
       </p>

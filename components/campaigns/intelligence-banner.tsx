@@ -84,7 +84,7 @@ export function IntelligenceStaleBanner({
 
   if (isRunning) {
     return (
-      <Alert className="mt-6 border-amber-500/30 bg-amber-500/5">
+      <Alert className="mt-6 rounded-2xl border-amber-500/30 bg-amber-500/5 shadow-sm">
         <Loader2 className="size-4 animate-spin" />
         <AlertTitle>Refreshing intelligence data…</AlertTitle>
         <AlertDescription className="text-xs">
@@ -98,7 +98,7 @@ export function IntelligenceStaleBanner({
 
   if (hasJustCompleted && !allZero) {
     return (
-      <Alert className="mt-6 border-emerald-500/30 bg-emerald-500/5">
+      <Alert className="mt-6 rounded-2xl border-emerald-500/30 bg-emerald-500/5 shadow-sm">
         <CheckCircle2 className="size-4 text-emerald-600 dark:text-emerald-400" />
         <AlertTitle>Intelligence refreshed</AlertTitle>
         <AlertDescription className="text-xs">
@@ -109,7 +109,7 @@ export function IntelligenceStaleBanner({
   }
 
   return (
-    <Alert className="mt-6 border-amber-500/30 bg-amber-500/5">
+    <Alert className="mt-6 rounded-2xl border-amber-500/30 bg-amber-500/5 shadow-sm">
       <AlertTriangle className="size-4 text-amber-600 dark:text-amber-400" />
       <AlertTitle className="flex items-center gap-2">
         <Database className="size-4" />
@@ -129,6 +129,7 @@ export function IntelligenceStaleBanner({
           <Button
             type="button"
             size="sm"
+            className="shine"
             disabled={isStarting}
             onClick={() => {
               startStarting(async () => {

@@ -1,7 +1,7 @@
 import { CampaignCompareClient } from "@/components/campaigns/campaign-compare-client";
 import { PageHeader } from "@/components/app/page-header";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { AlertTriangle } from "lucide-react";
+import { Reveal } from "@/components/motion/primitives";
+import { GitCompare, Sparkles } from "lucide-react";
 import { safeFetch } from "@/lib/api/client";
 import { requireRole } from "@/lib/auth/session";
 import { getOperatorWorkspace } from "@/lib/business/campaigns";
@@ -31,15 +31,31 @@ export default async function StudioComparePage() {
         description="Pick any two campaigns to see audience overlap, ROI delta, and click + order rates side-by-side."
       />
       {workspace.campaigns.length < 2 ? (
-        <Alert className="mt-6">
-          <AlertTriangle className="size-4" />
-          <AlertTitle>Need at least 2 campaigns</AlertTitle>
-          <AlertDescription>
-            You currently have {workspace.campaigns.length} campaign
-            {workspace.campaigns.length === 1 ? "" : "s"}. Generate one or two more from the
-            <span className="px-1 font-mono">Create campaign</span> page and they&apos;ll show up here.
-          </AlertDescription>
-        </Alert>
+        <Reveal direction="up" className="mt-6">
+          <div className="surface relative grid place-items-center overflow-hidden rounded-3xl border border-dashed border-border/70 px-6 py-16 text-center">
+            <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden opacity-60">
+              <div className="aurora-field" />
+            </div>
+            <span className="grid size-14 place-items-center rounded-2xl bg-gradient-to-br from-primary to-brand text-white shadow-lg shadow-primary/25">
+              <GitCompare className="size-6" />
+            </span>
+            <h3 className="mt-5 text-lg font-semibold tracking-tight">
+              Two campaigns unlock the diff
+            </h3>
+            <p className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
+              You currently have {workspace.campaigns.length} campaign
+              {workspace.campaigns.length === 1 ? "" : "s"}. Generate one or two more from the{" "}
+              <span className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-xs">
+                Create campaign
+              </span>{" "}
+              page and they&apos;ll show up here for a side-by-side comparison.
+            </p>
+            <p className="mt-4 inline-flex items-center gap-1.5 text-xs font-medium text-primary">
+              <Sparkles className="size-3.5" />
+              MIA compares audience overlap, click + order rates, and revenue delta
+            </p>
+          </div>
+        </Reveal>
       ) : (
         <div className="mt-6">
           <CampaignCompareClient

@@ -114,7 +114,7 @@ export function LoginForm() {
             </FormItem>
           )}
         />
-        <Button type="submit" size="lg" className="w-full rounded-xl shadow-md shadow-primary/20" disabled={isSubmitting}>
+        <Button type="submit" size="lg" className="shine w-full rounded-xl shadow-md shadow-primary/20" disabled={isSubmitting}>
           {isSubmitting && <Loader2 className="mr-2 size-4 animate-spin" />}
           Sign in
         </Button>

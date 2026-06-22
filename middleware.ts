@@ -39,6 +39,8 @@ function isBackendPublic(pathname: string): boolean {
 
 function isPublic(pathname: string): boolean {
   if (PUBLIC_PATHS.has(pathname)) return true;
+  // Dev-only design preview harness (the page itself 404s in production).
+  if (pathname.startsWith("/preview")) return true;
   if (pathname.startsWith("/api/auth/")) return true;
   if (pathname.startsWith("/_next/")) return true;
   if (pathname.startsWith("/favicon")) return true;

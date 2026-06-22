@@ -67,12 +67,21 @@ export function CouponPicker({
             aria-checked={active}
             onClick={() => onSelect(c)}
             className={cn(
-              "group relative w-full rounded-xl border p-3.5 text-left transition-all",
+              "spotlight group relative w-full overflow-hidden rounded-2xl border p-3.5 text-left transition-all duration-300",
+              "focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
               active
-                ? "border-primary/60 bg-primary/[0.06] shadow-sm shadow-primary/10 ring-1 ring-primary/20"
-                : "border-border/60 bg-background/60 hover:border-primary/30 hover:bg-muted/40",
+                ? "border-primary/60 bg-primary/[0.06] shadow-md shadow-primary/10 ring-1 ring-primary/20"
+                : "border-border/60 bg-background/60 hover:-translate-y-0.5 hover:border-primary/30 hover:bg-muted/40 hover:shadow-md hover:shadow-primary/5",
             )}
           >
+            {/* Selected accent rail */}
+            <span
+              className={cn(
+                "pointer-events-none absolute inset-y-0 left-0 w-1 rounded-r-full bg-gradient-to-b from-primary to-brand transition-opacity duration-300",
+                active ? "opacity-100" : "opacity-0",
+              )}
+              aria-hidden="true"
+            />
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
@@ -112,10 +121,10 @@ export function CouponPicker({
               </div>
               <span
                 className={cn(
-                  "mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border transition",
+                  "mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border transition-all duration-300",
                   active
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border bg-background text-transparent group-hover:border-primary/40",
+                    ? "scale-100 border-primary bg-gradient-to-br from-primary to-brand text-primary-foreground shadow-sm shadow-primary/25"
+                    : "scale-90 border-border bg-background text-transparent group-hover:border-primary/40",
                 )}
                 aria-hidden
               >

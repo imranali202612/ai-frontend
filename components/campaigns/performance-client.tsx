@@ -11,21 +11,23 @@ import {
   Crown,
   DollarSign,
   Filter,
-  Heart,
   Loader2,
   Mail,
   MessageSquare,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
-  TrendingDown,
   TrendingUp,
   TriangleAlert,
   Users,
   X,
 } from "lucide-react";
 
-import { MotionItem, MotionStagger } from "@/components/motion/primitives";
+import {
+  MotionItem,
+  MotionStagger,
+  SpotlightCard,
+} from "@/components/motion/primitives";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -39,7 +41,6 @@ import {
   InvestorCardHeader,
   InvestorCardTitle,
 } from "@/components/ui/investor-card";
-import { Separator } from "@/components/ui/separator";
 import { StatusPill } from "@/components/campaigns/status-pill";
 import { TriggerBadge } from "@/components/campaigns/trigger-badge";
 import {
@@ -302,11 +303,13 @@ function MiaAttributedRevenueCard({
   }, [branchId, days]);
 
   return (
-    <InvestorCard accent>
+    <InvestorCard accent className="surface">
       <InvestorCardHeader className="border-b border-border/40 bg-emerald-500/[0.04]">
         <div>
           <InvestorCardTitle className="flex items-center gap-2">
-            <DollarSign className="size-4 text-emerald-600" />
+            <span className="grid size-8 place-items-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+              <DollarSign className="size-4" />
+            </span>
             Revenue attributed to MIA
           </InvestorCardTitle>
           <p className="mt-1 text-xs text-muted-foreground">
@@ -329,19 +332,21 @@ function MiaAttributedRevenueCard({
           </div>
         )}
         {error && !loading && (
-          <div className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
-            <TriangleAlert className="mt-0.5 size-4 text-amber-700" />
+          <div className="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-300">
+            <TriangleAlert className="mt-0.5 size-4 text-amber-600 dark:text-amber-400" />
             <div>
               <p className="font-medium">Couldn&apos;t load attribution data</p>
-              <p className="text-xs text-amber-900/80">{error}</p>
+              <p className="text-xs opacity-80">{error}</p>
             </div>
           </div>
         )}
         {data && !loading && data.empty && (
-          <div className="rounded-md border border-dashed border-border bg-muted/30 p-5 text-center text-sm">
-            <DollarSign className="mx-auto mb-2 size-6 text-muted-foreground/40" />
+          <div className="flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed border-border/60 bg-muted/20 p-8 text-center text-sm">
+            <span className="grid size-10 place-items-center rounded-xl bg-muted/60 text-muted-foreground/50">
+              <DollarSign className="size-5" />
+            </span>
             <p className="font-medium">No attributed revenue yet</p>
-            <p className="mt-1 text-xs text-muted-foreground">
+            <p className="mt-0.5 max-w-sm text-xs text-muted-foreground">
               {data.empty_reason}
             </p>
           </div>
@@ -405,9 +410,9 @@ function AttribTile({
   emphasised?: boolean;
 }) {
   return (
-    <div
+    <SpotlightCard
       className={cn(
-        "rounded-xl border p-4 shadow-sm transition hover:shadow-md",
+        "card-lift rounded-2xl border p-4 shadow-sm",
         accent === "emerald"
           ? "border-emerald-500/25 bg-gradient-to-br from-emerald-500/[0.08] to-card"
           : "border-border/50 bg-background/70",
@@ -425,7 +430,7 @@ function AttribTile({
       >
         {value}
       </p>
-    </div>
+    </SpotlightCard>
   );
 }
 
@@ -436,11 +441,16 @@ function AttribTile({
 function LiveEngagementCard({ performance }: { performance: BranchPerformance | null }) {
   if (!performance) {
     return (
-      <InvestorCard className="border-dashed">
-        <InvestorCardContent className="flex items-center gap-3 p-5 text-sm text-muted-foreground">
-          <Activity className="size-4 shrink-0 text-primary/60" />
-          Live engagement metrics will appear here once your first campaign sends
-          and customers tap the link.
+      <InvestorCard className="surface border-dashed">
+        <InvestorCardContent className="flex flex-col items-center justify-center gap-2 p-10 text-center text-sm text-muted-foreground">
+          <span className="grid size-11 place-items-center rounded-2xl bg-primary/10 text-primary/70">
+            <Activity className="size-5" />
+          </span>
+          <p className="font-medium text-foreground">Engagement is standing by</p>
+          <p className="max-w-md">
+            Live engagement metrics appear here the moment your first campaign
+            sends and a customer taps the link.
+          </p>
         </InvestorCardContent>
       </InvestorCard>
     );
@@ -452,11 +462,13 @@ function LiveEngagementCard({ performance }: { performance: BranchPerformance | 
   const hasOrderData = s.attributed_orders > 0;
 
   return (
-    <InvestorCard accent className="border-primary/20">
+    <InvestorCard accent className="surface border-primary/20">
       <InvestorCardHeader className="border-b border-border/40 bg-primary/[0.03]">
         <div className="flex w-full flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
           <InvestorCardTitle className="flex items-center gap-2">
-            <TrendingUp className="size-4 text-primary" />
+            <span className="grid size-8 place-items-center rounded-lg bg-primary/10 text-primary">
+              <TrendingUp className="size-4" />
+            </span>
             Live engagement
           </InvestorCardTitle>
           <span className="text-[11px] text-muted-foreground">
@@ -518,6 +530,12 @@ function LiveEngagementCard({ performance }: { performance: BranchPerformance | 
             highlight={hasOrderData}
           />
         </div>
+        <EngagementFunnel
+          delivered={s.total_delivered}
+          clicked={s.unique_clickers}
+          ordered={s.attributed_orders}
+          revenue={s.attributed_revenue}
+        />
         {!hasOrderData && (
           <p className="mt-3 rounded-md border border-dashed border-border bg-muted/30 px-3 py-2 text-[11px] text-muted-foreground">
             <span className="font-medium text-foreground">Note on attribution:</span> MIA mints
@@ -575,6 +593,107 @@ function LiveMetricTile({
 }
 
 // ---------------------------------------------------------------------------
+// Engagement funnel — Delivered → Clicked → Ordered, bars fill in on mount.
+// Pure presentation: widths are derived from the same summary numbers shown
+// in the tiles above (delivered is the 100% base). No new data is fetched.
+// ---------------------------------------------------------------------------
+
+function EngagementFunnel({
+  delivered,
+  clicked,
+  ordered,
+  revenue,
+}: {
+  delivered: number;
+  clicked: number;
+  ordered: number;
+  revenue: number;
+}) {
+  const [filled, setFilled] = useState(false);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setFilled(true));
+    return () => cancelAnimationFrame(id);
+  }, []);
+
+  // Nothing dispatched yet — skip the funnel entirely (the tiles + note cover it).
+  if (delivered <= 0) return null;
+
+  const pct = (n: number) => Math.max(0, Math.min(100, (n / delivered) * 100));
+  const steps: Array<{
+    key: string;
+    label: string;
+    value: number;
+    detail: string;
+    bar: string;
+    width: number;
+  }> = [
+    {
+      key: "delivered",
+      label: "Delivered",
+      value: delivered,
+      detail: "100%",
+      bar: "from-sky-400 to-sky-500",
+      width: 100,
+    },
+    {
+      key: "clicked",
+      label: "Clicked",
+      value: clicked,
+      detail: formatPercent(delivered === 0 ? 0 : clicked / delivered),
+      bar: "from-violet-400 to-fuchsia-500",
+      width: pct(clicked),
+    },
+    {
+      key: "ordered",
+      label: "Ordered",
+      value: ordered,
+      detail:
+        revenue > 0 ? `${formatCurrency(revenue)} attributed` : "awaiting POS match",
+      bar: "from-emerald-400 to-emerald-500",
+      width: pct(ordered),
+    },
+  ];
+
+  return (
+    <div className="mt-5 rounded-2xl border border-border/50 bg-muted/15 p-4">
+      <p className="mb-3 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+        <Activity className="size-3" />
+        Engagement funnel · delivered to ordered
+      </p>
+      <div className="space-y-3">
+        {steps.map((step, i) => (
+          <div key={step.key}>
+            <div className="mb-1 flex items-center justify-between text-xs">
+              <span className="font-medium">
+                {step.label}
+                <span className="ml-1.5 tabular-nums text-muted-foreground">
+                  {formatNumber(step.value)}
+                </span>
+              </span>
+              <span className="tabular-nums text-[11px] text-muted-foreground">
+                {step.detail}
+              </span>
+            </div>
+            <div className="h-2.5 overflow-hidden rounded-full bg-muted ring-1 ring-border/40">
+              <div
+                className={cn(
+                  "h-full rounded-full bg-gradient-to-r transition-[width] duration-[900ms] ease-out",
+                  step.bar,
+                )}
+                style={{
+                  width: filled ? `${step.width}%` : "0%",
+                  transitionDelay: `${i * 120}ms`,
+                }}
+              />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Filter bar
 // ---------------------------------------------------------------------------
 
@@ -594,7 +713,7 @@ function FilterBar({
   onStatusChange: (s: BusinessCampaignStatus | "all") => void;
 }) {
   return (
-    <InvestorCard>
+    <InvestorCard className="surface">
       <InvestorCardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-3">
           <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
@@ -721,7 +840,7 @@ function TriggerFilterBar({
   onClear: () => void;
 }) {
   return (
-    <InvestorCard>
+    <InvestorCard className="surface">
       <InvestorCardContent className="flex flex-wrap items-center gap-2 p-4">
         <span className="mr-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
           Trigger
@@ -839,12 +958,16 @@ function KpiTile({
     info: "bg-sky-500/10 text-sky-600 dark:text-sky-400",
   };
   return (
-    <InvestorCard
-      hover
-      accent={highlight}
-      className={cn("relative overflow-hidden", highlight && "ring-1 ring-primary/15")}
+    <SpotlightCard
+      className={cn(
+        "surface card-lift relative h-full overflow-hidden rounded-2xl",
+        highlight && "ring-1 ring-primary/15",
+      )}
     >
-      <InvestorCardContent className="flex items-start justify-between gap-3 p-5">
+      {highlight && (
+        <span className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/40 to-transparent" />
+      )}
+      <div className="flex items-start justify-between gap-3 p-5">
         <div className="min-w-0 space-y-1">
           <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
             {label}
@@ -855,8 +978,8 @@ function KpiTile({
         <div className={cn("grid size-11 shrink-0 place-items-center rounded-xl shadow-sm", toneAccent[tone])}>
           {icon}
         </div>
-      </InvestorCardContent>
-    </InvestorCard>
+      </div>
+    </SpotlightCard>
   );
 }
 
@@ -870,10 +993,12 @@ function SegmentBreakdown({ stats }: { stats: ComputedStats }) {
   entries.sort((a, b) => b[1] - a[1]);
 
   return (
-    <InvestorCard className="h-full">
+    <InvestorCard className="surface h-full">
       <InvestorCardHeader className="border-b border-border/40 bg-muted/15 pb-4">
         <InvestorCardTitle className="flex items-center gap-2">
-          <Users className="size-4 text-primary" />
+          <span className="grid size-8 place-items-center rounded-lg bg-primary/10 text-primary">
+            <Users className="size-4" />
+          </span>
           Customer segments targeted
         </InvestorCardTitle>
       </InvestorCardHeader>
@@ -966,10 +1091,12 @@ function OutcomeBreakdown({ stats }: { stats: ComputedStats }) {
   ].filter((i) => i.count > 0);
 
   return (
-    <InvestorCard className="h-full">
+    <InvestorCard className="surface h-full">
       <InvestorCardHeader className="border-b border-border/40 bg-muted/15 pb-4">
         <InvestorCardTitle className="flex items-center gap-2">
-          <ShieldCheck className="size-4 text-primary" />
+          <span className="grid size-8 place-items-center rounded-lg bg-primary/10 text-primary">
+            <ShieldCheck className="size-4" />
+          </span>
           Decision outcomes
         </InvestorCardTitle>
       </InvestorCardHeader>
@@ -1030,10 +1157,12 @@ function CampaignLogTable({
 }) {
   void branchName;
   return (
-    <InvestorCard accent>
+    <InvestorCard accent className="surface">
       <InvestorCardHeader className="border-b border-border/40 bg-muted/15">
         <InvestorCardTitle className="flex items-center gap-2">
-          <BarChart3 className="size-4 text-primary" />
+          <span className="grid size-8 place-items-center rounded-lg bg-primary/10 text-primary">
+            <BarChart3 className="size-4" />
+          </span>
           Campaign log
         </InvestorCardTitle>
         <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
@@ -1049,7 +1178,9 @@ function CampaignLogTable({
             />
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          {/* Desktop: full dense table (md and up) */}
+          <div className="hidden overflow-x-auto md:block">
             <Table className="investor-table">
               <TableHeader>
                 <TableRow className="border-b border-border/60 bg-muted/20">
@@ -1148,6 +1279,89 @@ function CampaignLogTable({
               </TableBody>
             </Table>
           </div>
+
+          {/* Mobile: stacked card list (below md) — same data, thumb-friendly */}
+          <ul className="space-y-3 px-4 pb-4 md:hidden">
+            {campaigns.map((c) => {
+              const segmentEntries = Object.entries(c.segmentSummary || {})
+                .filter(([, v]) => v > 0)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 3);
+              return (
+                <li key={c.id}>
+                  <Link
+                    href={`/studio/campaigns/${encodeURIComponent(c.id)}`}
+                    className="card-lift group block rounded-2xl border border-border/50 bg-card/95 p-4 transition hover:border-primary/25"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="line-clamp-2 font-medium leading-snug">
+                        {cleanTitle(c.title)}
+                      </p>
+                      <StatusPill status={c.status} />
+                    </div>
+                    <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+                      <TriggerBadge triggerType={c.triggerType} variant="chip" />
+                      {segmentEntries.length > 0 && (
+                        <>
+                          <span>·</span>
+                          {segmentEntries.map(([seg, count]) => (
+                            <span key={seg} className="inline-flex items-center gap-1">
+                              <span
+                                className={cn(
+                                  "inline-block size-1.5 rounded-full",
+                                  segmentDotClass(seg),
+                                )}
+                                aria-hidden
+                              />
+                              {SEGMENT_LABELS[seg]?.label || seg}
+                              <span className="text-[10px] tabular-nums">{count}</span>
+                            </span>
+                          ))}
+                        </>
+                      )}
+                    </div>
+                    <div className="mt-3 flex items-end justify-between gap-3 border-t border-border/40 pt-3">
+                      <div>
+                        <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                          Audience
+                        </p>
+                        <p className="mt-0.5 text-base font-bold tabular-nums tracking-tight">
+                          {formatNumber(c.audienceSize)}
+                        </p>
+                      </div>
+                      <div className="flex flex-col items-end gap-1.5">
+                        <div className="flex flex-wrap items-center justify-end gap-1.5 text-[11px]">
+                          {c.smsCount > 0 && (
+                            <Badge variant="outline" className="gap-1">
+                              <MessageSquare className="size-3" />
+                              {c.smsCount}
+                            </Badge>
+                          )}
+                          {c.emailCount > 0 && (
+                            <Badge variant="outline" className="gap-1">
+                              <Mail className="size-3" />
+                              {c.emailCount}
+                            </Badge>
+                          )}
+                          {c.smsCount === 0 && c.emailCount === 0 && (
+                            <span className="text-muted-foreground">No messages</span>
+                          )}
+                        </div>
+                        <span className="text-[10px] text-muted-foreground">
+                          {formatRelative(c.createdAt)}
+                        </span>
+                      </div>
+                    </div>
+                    <span className="mt-3 inline-flex items-center text-xs font-medium text-primary">
+                      Open campaign
+                      <ArrowRight className="ml-1 size-3.5 transition-transform group-hover:translate-x-0.5" />
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+          </>
         )}
       </InvestorCardContent>
     </InvestorCard>
@@ -1156,7 +1370,10 @@ function CampaignLogTable({
 
 function EmptyState({ message, hint }: { message: string; hint?: string }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-border/60 bg-muted/20 py-12 text-center">
+    <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-border/60 bg-muted/20 py-12 text-center">
+      <span className="grid size-10 place-items-center rounded-xl bg-muted/60 text-muted-foreground/50">
+        <BarChart3 className="size-5" />
+      </span>
       <p className="text-sm font-medium">{message}</p>
       {hint && <p className="max-w-sm text-xs text-muted-foreground">{hint}</p>}
     </div>

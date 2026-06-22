@@ -30,7 +30,7 @@ export default async function StudioAudiencePage() {
         description="Every customer MIA has touched at your restaurant in the last 30 days, plus their full contact history."
       />
       {!branchId ? (
-        <Alert variant="destructive" className="mt-4">
+        <Alert variant="destructive" className="anim-fade-up mt-4 rounded-2xl">
           <AlertTriangle className="size-4" />
           <AlertTitle>Restaurant not linked to your account</AlertTitle>
           <AlertDescription>

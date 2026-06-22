@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { DollarSign, Loader2, ShoppingBag, Sparkles, TrendingUp } from "lucide-react";
 
+import { SpotlightCard } from "@/components/motion/primitives";
 import { Card, CardContent } from "@/components/ui/card";
 import { CountUp } from "@/components/ui/count-up";
 
@@ -69,9 +70,10 @@ export function PerformanceHero({ branchId }: { branchId: string | number }) {
 
   if (loading) {
     return (
-      <Card className="anim-fade-up">
+      <Card className="surface anim-fade-up">
         <CardContent className="flex items-center gap-2 p-5 text-sm text-muted-foreground">
-          <Loader2 className="size-4 animate-spin" /> Loading 30-day performance…
+          <Loader2 className="size-4 animate-spin text-primary" /> Loading 30-day
+          performance…
         </CardContent>
       </Card>
     );
@@ -82,10 +84,13 @@ export function PerformanceHero({ branchId }: { branchId: string | number }) {
     // doesn't look broken. We render a gentle "first-impression" hero
     // instead of hiding the whole strip.
     return (
-      <Card className="anim-fade-up bg-gradient-to-br from-primary/10 via-background to-emerald-500/5 border-primary/20">
+      <Card className="surface anim-fade-up relative overflow-hidden border-primary/20 bg-gradient-to-br from-primary/10 via-background to-emerald-500/5">
+        <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden opacity-60">
+          <div className="aurora-field" />
+        </div>
         <CardContent className="flex flex-col items-start gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
-            <span className="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary">
+            <span className="grid size-10 place-items-center rounded-xl bg-gradient-to-br from-primary to-brand text-primary-foreground shadow-md shadow-primary/25">
               <Sparkles className="size-5" />
             </span>
             <div className="space-y-1">
@@ -119,12 +124,17 @@ export function PerformanceHero({ branchId }: { branchId: string | number }) {
     totalSent > 0 ? (orders / totalSent) : null;
 
   return (
-    <Card className="anim-fade-up bg-gradient-to-br from-primary/10 via-background to-emerald-500/5 border-primary/20">
+    <Card className="surface anim-fade-up relative overflow-hidden border-primary/20 bg-gradient-to-br from-primary/10 via-background to-emerald-500/5">
+      <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden opacity-50">
+        <div className="aurora-field" />
+      </div>
       <CardContent className="p-5">
-        <div className="mb-3 flex items-center gap-2">
-          <Sparkles className="size-4 text-primary" />
+        <div className="mb-4 flex items-center gap-2">
+          <span className="grid size-8 place-items-center rounded-lg bg-primary/10 text-primary">
+            <Sparkles className="size-4" />
+          </span>
           <h2 className="text-sm font-semibold">MIA performance · last 30 days</h2>
-          <span className="ml-auto text-xs text-muted-foreground">
+          <span className="ml-auto rounded-full border border-border/50 bg-background/60 px-2.5 py-0.5 text-xs text-muted-foreground">
             {dispatched} live · {simulated} simulated
           </span>
         </div>
@@ -171,13 +181,13 @@ function Kpi({
   sub?: string;
 }) {
   return (
-    <div className="rounded-md border border-border/70 bg-background/80 p-3 backdrop-blur-sm">
+    <SpotlightCard className="card-lift rounded-xl border border-border/70 bg-background/80 p-3.5 backdrop-blur-sm">
       <div className="flex items-center justify-between gap-2">
         <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{label}</p>
         {icon}
       </div>
-      <p className="mt-1 text-xl font-bold tabular-nums tracking-tight sm:text-2xl">{value}</p>
+      <p className="mt-1.5 text-xl font-bold tabular-nums tracking-tight sm:text-2xl">{value}</p>
       {sub && <p className="mt-0.5 line-clamp-1 text-[11px] text-muted-foreground">{sub}</p>}
-    </div>
+    </SpotlightCard>
   );
 }

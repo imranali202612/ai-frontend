@@ -1,9 +1,22 @@
 import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { BrainCircuit, HeartHandshake, ShieldCheck, TrendingUp } from "lucide-react";
+import {
+  BrainCircuit,
+  HeartHandshake,
+  Radar,
+  ShieldCheck,
+  TrendingUp,
+  Wand2,
+} from "lucide-react";
 
 import { Brand } from "@/components/app/brand";
+import {
+  MotionFloat,
+  Reveal,
+  Stagger,
+  StaggerItem,
+} from "@/components/motion/primitives";
 import {
   InvestorCard,
   InvestorCardContent,
@@ -18,28 +31,38 @@ interface AuthShellProps {
 
 export function AuthShell({ title, subtitle, footer, children }: AuthShellProps) {
   return (
-    <div className="relative grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+    <div className="relative grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
       {/* LEFT — pale workspace + sign-in */}
       <div className="relative flex flex-col overflow-hidden px-6 py-8 sm:px-10 lg:px-14">
         <div className="pointer-events-none absolute inset-0 -z-10 bg-mesh-chiron-light dark:bg-mesh-chiron" />
+        <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+          <div className="aurora-field opacity-40" />
+        </div>
 
         <div className="relative flex items-center justify-between">
           <Brand href="/" heightClass="h-8" />
         </div>
 
         <div className="relative flex flex-1 items-center py-10">
-          <div className="anim-fade-up mx-auto w-full max-w-[22rem]">
-            <InvestorCard accent className="shadow-xl shadow-primary/[0.08] ring-1 ring-border/40">
+          <Reveal direction="up" className="mx-auto w-full max-w-[23rem]">
+            <InvestorCard
+              accent
+              className="surface shadow-xl shadow-primary/[0.08]"
+            >
               <InvestorCardContent className="p-7">
                 <div className="page-header-accent space-y-2">
                   <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-primary/80">
                     MIA Studio
                   </p>
                   <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-                  {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
+                  {subtitle && (
+                    <p className="text-sm text-muted-foreground">{subtitle}</p>
+                  )}
                 </div>
                 <div className="mt-6 space-y-4">{children}</div>
-                {footer && <div className="mt-6 text-sm text-muted-foreground">{footer}</div>}
+                {footer && (
+                  <div className="mt-6 text-sm text-muted-foreground">{footer}</div>
+                )}
               </InvestorCardContent>
             </InvestorCard>
 
@@ -47,7 +70,7 @@ export function AuthShell({ title, subtitle, footer, children }: AuthShellProps)
               <ShieldCheck className="mr-1.5 inline size-3.5 text-primary/70" />
               Test mode by default. No customer is ever messaged without your tap.
             </p>
-          </div>
+          </Reveal>
         </div>
 
         <div className="relative mt-6 text-xs text-muted-foreground">
@@ -66,93 +89,117 @@ export function AuthShell({ title, subtitle, footer, children }: AuthShellProps)
       {/* RIGHT — Chiron mesh hero (investor story) */}
       <aside className="relative hidden overflow-hidden lg:block">
         <div className="pointer-events-none absolute inset-0 bg-mesh-chiron" />
-        {/* Soft brand glow instead of a literal watermark — cleaner. */}
-        <div className="pointer-events-none absolute -right-32 -top-24 h-96 w-96 rounded-full bg-brand-bright/10 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 -left-16 h-80 w-80 rounded-full bg-brand/10 blur-3xl" />
+        <div className="pointer-events-none absolute inset-0 overflow-hidden">
+          <div className="aurora-field" />
+        </div>
+        <div className="pointer-events-none absolute inset-0 bg-grid opacity-50" />
 
         <div className="relative flex h-full flex-col justify-between p-12 text-white">
-          <Link href="/" aria-label="MIA by Innowi" className="anim-fade-up flex flex-col gap-2">
-            <Image
-              src="/brand/mia-wordmark-dark.png"
-              alt="MIA"
-              width={484}
-              height={181}
-              priority
-              // self-start stops the parent flex-col from stretching the logo
-              // to full panel width (which made it render oversized).
-              className="h-10 w-auto self-start"
-            />
+          <Reveal direction="down" className="flex flex-col gap-2">
+            <Link href="/" aria-label="MIA by Innowi">
+              <Image
+                src="/brand/mia-wordmark-dark.png"
+                alt="MIA"
+                width={484}
+                height={181}
+                priority
+                className="h-10 w-auto self-start"
+              />
+            </Link>
             <span className="inline-flex items-center gap-2">
               <span className="h-px w-8 bg-brand-bright/60" aria-hidden />
               <span className="text-xs font-medium uppercase tracking-[0.2em] text-brand-bright">
                 by Innowi
               </span>
             </span>
-          </Link>
+          </Reveal>
 
-          <div className="anim-fade-up delay-200 space-y-8">
+          <div className="space-y-8">
             <div className="space-y-4">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-bright/30 bg-brand-bright/10 px-3 py-1 text-[11px] font-medium uppercase tracking-wider text-brand-bright">
-                <BrainCircuit className="size-3" />
-                Autonomous restaurant intelligence
-              </span>
-              <h2 className="max-w-md text-balance text-3xl font-semibold leading-tight text-white">
-                Up to <span className="gradient-text-brand-dark">35% more covers</span> when business slows
-                down.
-              </h2>
-              <p className="max-w-md text-sm leading-relaxed text-white/70">
-                MIA learns your patterns, decides when and who to reach, and brings guests back —
-                without you spending an evening on marketing.
-              </p>
+              <Reveal direction="up">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-bright/30 bg-brand-bright/10 px-3 py-1 text-[11px] font-medium uppercase tracking-wider text-brand-bright">
+                  <BrainCircuit className="size-3" />
+                  Autonomous restaurant intelligence
+                </span>
+              </Reveal>
+              <Reveal direction="up" delay={0.08}>
+                <h2 className="max-w-md text-balance text-3xl font-semibold leading-tight text-white">
+                  Up to{" "}
+                  <span className="gradient-text-brand-dark">35% more covers</span>{" "}
+                  when business slows down.
+                </h2>
+              </Reveal>
+              <Reveal direction="up" delay={0.16}>
+                <p className="max-w-md text-sm leading-relaxed text-white/70">
+                  MIA learns your patterns, decides when and who to reach, and
+                  brings guests back — without you spending an evening on
+                  marketing.
+                </p>
+              </Reveal>
             </div>
 
-            <ul className="space-y-3">
-              <Pillar
-                icon={<TrendingUp className="size-4" />}
-                title="Recover slow hours"
-                body="Spots a slowdown the moment it happens and acts within minutes."
-              />
-              <Pillar
-                icon={<HeartHandshake className="size-4" />}
-                title="Bring guests back"
-                body="Reaches the right regulars at the right time with what they actually love."
-              />
-              <Pillar
-                icon={<ShieldCheck className="size-4" />}
-                title="Always asks first"
-                body="One-tap approval. Nothing reaches a customer without you."
-              />
-            </ul>
+            {/* Live mini "today's plan" preview — reinforces the product */}
+            <Reveal direction="up" delay={0.24} className="max-w-md">
+              <MotionFloat>
+                <div className="glass-panel accent-glow overflow-hidden rounded-2xl">
+                  <div className="flex items-center gap-1.5 border-b border-white/10 px-4 py-2.5">
+                    <span className="size-2 rounded-full bg-rose-400/70" />
+                    <span className="size-2 rounded-full bg-amber-400/70" />
+                    <span className="size-2 rounded-full bg-emerald-400/70" />
+                    <span className="ml-2 text-[10px] font-medium text-white/60">
+                      MIA Studio · Today&apos;s plan
+                    </span>
+                  </div>
+                  <div className="space-y-3 p-4">
+                    <div className="flex items-start gap-2.5">
+                      <Radar className="mt-0.5 size-4 shrink-0 text-amber-300" />
+                      <p className="text-xs text-white/80">
+                        Lunch is running{" "}
+                        <span className="font-semibold text-white">28% below</span>{" "}
+                        normal — MIA drafted outreach for 142 guests.
+                      </p>
+                    </div>
+                    <div className="flex items-center justify-between gap-3 rounded-lg border border-brand-bright/30 bg-brand-bright/10 px-3 py-2">
+                      <span className="inline-flex items-center gap-2 text-xs font-medium text-white">
+                        <ShieldCheck className="size-3.5 text-brand-bright" />
+                        Awaiting your approval
+                      </span>
+                      <span className="relative flex size-2.5">
+                        <span className="absolute inline-flex size-full animate-ping rounded-full bg-brand-bright opacity-60" />
+                        <span className="relative inline-flex size-2.5 rounded-full bg-brand-bright" />
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </MotionFloat>
+            </Reveal>
+
+            <Stagger className="grid max-w-md gap-3 sm:grid-cols-3" gap={0.1}>
+              <Pillar icon={<TrendingUp className="size-4" />} title="Recover slow hours" />
+              <Pillar icon={<HeartHandshake className="size-4" />} title="Bring guests back" />
+              <Pillar icon={<Wand2 className="size-4" />} title="Drafts in your voice" />
+            </Stagger>
           </div>
 
-          <p className="anim-fade-up delay-400 max-w-md text-sm text-white/55">
-            Trusted by Innowi pilot restaurants. Built on the same intelligence powering live
-            ordering, loyalty, and operations.
-          </p>
+          <Reveal delay={0.3} className="max-w-md text-sm text-white/55">
+            Trusted by Innowi pilot restaurants. Built on the same intelligence
+            powering live ordering, loyalty, and operations.
+          </Reveal>
         </div>
       </aside>
     </div>
   );
 }
 
-function Pillar({
-  icon,
-  title,
-  body,
-}: {
-  icon: ReactNode;
-  title: string;
-  body: string;
-}) {
+function Pillar({ icon, title }: { icon: ReactNode; title: string }) {
   return (
-    <li className="glass-panel flex items-start gap-3 rounded-xl p-3.5">
-      <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-brand-bright/15 text-brand-bright">
-        {icon}
-      </span>
-      <div className="space-y-0.5">
-        <p className="text-sm font-semibold text-white">{title}</p>
-        <p className="text-sm text-white/65">{body}</p>
+    <StaggerItem>
+      <div className="glass-panel flex h-full flex-col items-start gap-2 rounded-xl p-3">
+        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-bright/15 text-brand-bright">
+          {icon}
+        </span>
+        <p className="text-xs font-semibold leading-snug text-white">{title}</p>
       </div>
-    </li>
+    </StaggerItem>
   );
 }

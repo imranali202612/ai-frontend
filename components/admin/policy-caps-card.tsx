@@ -155,14 +155,17 @@ export function PolicyCapsCard({ branchId }: { branchId: number | string }) {
 
   if (query.isLoading) {
     return (
-      <Card>
+      <Card className="surface rounded-2xl">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-sm">
-            <ShieldCheck className="size-4" /> Frequency caps
+          <CardTitle className="flex items-center gap-2 text-sm font-semibold">
+            <span className="grid size-8 place-items-center rounded-lg bg-gradient-to-br from-primary to-brand text-primary-foreground shadow-md shadow-primary/25">
+              <ShieldCheck className="size-4" />
+            </span>
+            Frequency caps
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="h-24 animate-pulse rounded-md bg-muted/40" />
+          <div className="h-24 animate-pulse rounded-xl bg-muted/40" />
         </CardContent>
       </Card>
     );
@@ -170,10 +173,13 @@ export function PolicyCapsCard({ branchId }: { branchId: number | string }) {
 
   if (query.isError) {
     return (
-      <Card>
+      <Card className="surface rounded-2xl">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-sm">
-            <ShieldCheck className="size-4" /> Frequency caps
+          <CardTitle className="flex items-center gap-2 text-sm font-semibold">
+            <span className="grid size-8 place-items-center rounded-lg bg-gradient-to-br from-primary to-brand text-primary-foreground shadow-md shadow-primary/25">
+              <ShieldCheck className="size-4" />
+            </span>
+            Frequency caps
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -200,10 +206,13 @@ export function PolicyCapsCard({ branchId }: { branchId: number | string }) {
   const hasOverride = data.has_override.sms || data.has_override.email;
 
   return (
-    <Card>
+    <Card className="surface rounded-2xl">
       <CardHeader className="pb-3">
-        <CardTitle className="flex items-center gap-2 text-sm">
-          <ShieldCheck className="size-4" /> Frequency caps
+        <CardTitle className="flex items-center gap-2 text-sm font-semibold">
+          <span className="grid size-8 place-items-center rounded-lg bg-gradient-to-br from-primary to-brand text-primary-foreground shadow-md shadow-primary/25">
+            <ShieldCheck className="size-4" />
+          </span>
+          Frequency caps
         </CardTitle>
         <p className="text-[11px] text-muted-foreground">
           Maximum SMS + email this branch can send to any one customer in a
@@ -213,7 +222,7 @@ export function PolicyCapsCard({ branchId }: { branchId: number | string }) {
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="grid gap-3 sm:grid-cols-2">
-          <div className="space-y-1.5">
+          <div className="space-y-1.5 rounded-xl border border-border/60 bg-card/40 p-3">
             <Label htmlFor="sms-cap" className="flex items-center gap-2 text-xs">
               SMS per customer / week
               {!data.has_override.sms && (
@@ -236,7 +245,7 @@ export function PolicyCapsCard({ branchId }: { branchId: number | string }) {
               System default: {data.defaults.sms_per_week_cap}
             </p>
           </div>
-          <div className="space-y-1.5">
+          <div className="space-y-1.5 rounded-xl border border-border/60 bg-card/40 p-3">
             <Label htmlFor="email-cap" className="flex items-center gap-2 text-xs">
               Email per customer / week
               {!data.has_override.email && (
@@ -280,7 +289,7 @@ export function PolicyCapsCard({ branchId }: { branchId: number | string }) {
             size="sm"
             onClick={handleSave}
             disabled={save.isPending || !dirty}
-            className={cn(dirty && "bg-primary")}
+            className={cn(dirty && "bg-primary shine")}
           >
             {save.isPending ? (
               <Loader2 className="mr-1.5 size-3.5 animate-spin" />
@@ -309,7 +318,7 @@ export function PolicyCapsCard({ branchId }: { branchId: number | string }) {
         </div>
 
         {data.updated_reason && (
-          <p className="rounded-md border border-dashed border-border bg-muted/30 px-2.5 py-1.5 text-[10px] text-muted-foreground">
+          <p className="rounded-xl border border-dashed border-border bg-muted/30 px-2.5 py-1.5 text-[10px] text-muted-foreground">
             <span className="font-medium text-foreground">Last reason:</span>{" "}
             {data.updated_reason}
           </p>

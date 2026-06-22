@@ -57,9 +57,11 @@ export function AdminDashboard({ overview }: Props) {
 
   return (
     <div className="space-y-6">
-      <SystemHealthStrip system={system} pilotInDrift={pilot_drift.in_drift} />
+      <div className="anim-fade-up">
+        <SystemHealthStrip system={system} pilotInDrift={pilot_drift.in_drift} />
+      </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+      <div className="stagger-children grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         <KpiTile icon={<Building2 className="size-4" />} label="Pilot restaurants" value={kpis.pilot_restaurants} accent="primary" />
         <KpiTile icon={<Users className="size-4" />} label="Customers" value={kpis.total_customers} accent="info" />
         <KpiTile icon={<Activity className="size-4" />} label="Orders · 24h" value={kpis.orders_24h} accent="good" />
@@ -95,23 +97,45 @@ function SystemHealthStrip({ system, pilotInDrift }: { system: SystemStatus; pil
 
   return (
     <div
-      className={`flex flex-col items-start justify-between gap-3 rounded-lg border p-4 sm:flex-row sm:items-center ${
+      className={`surface relative flex flex-col items-start justify-between gap-4 overflow-hidden rounded-2xl border p-5 sm:flex-row sm:items-center ${
         overallOk
-          ? "border-emerald-500/30 bg-emerald-500/5"
-          : "border-amber-500/40 bg-amber-500/5"
+          ? "border-emerald-500/30"
+          : "border-amber-500/40"
       }`}
     >
-      <div className="flex items-center gap-3">
+      {/* Ambient glow keyed to overall health */}
+      <div
+        className={`pointer-events-none absolute inset-0 -z-10 ${
+          overallOk
+            ? "bg-[radial-gradient(60%_120%_at_0%_0%,oklch(0.72_0.2_150/0.08),transparent_60%)]"
+            : "bg-[radial-gradient(60%_120%_at_0%_0%,oklch(0.78_0.18_70/0.1),transparent_60%)]"
+        }`}
+      />
+      <div className="flex items-center gap-3.5">
         <div
-          className={`grid size-9 place-items-center rounded-md ${
-            overallOk ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" : "bg-amber-500/15 text-amber-700 dark:text-amber-400"
+          className={`grid size-11 place-items-center rounded-2xl text-white shadow-md ${
+            overallOk
+              ? "bg-gradient-to-br from-emerald-500 to-teal-600 shadow-emerald-500/25"
+              : "bg-gradient-to-br from-amber-500 to-orange-500 shadow-amber-500/25"
           }`}
         >
           {overallOk ? <CheckCircle2 className="size-5" /> : <AlertTriangle className="size-5" />}
         </div>
         <div>
-          <p className="font-semibold">
+          <p className="flex items-center gap-2 font-semibold">
             {overallOk ? "All systems normal" : "Attention needed"}
+            <span className="relative flex size-2">
+              <span
+                className={`absolute inline-flex size-full animate-ping rounded-full opacity-70 ${
+                  overallOk ? "bg-emerald-500" : "bg-amber-500"
+                }`}
+              />
+              <span
+                className={`relative inline-flex size-2 rounded-full ${
+                  overallOk ? "bg-emerald-500" : "bg-amber-500"
+                }`}
+              />
+            </span>
           </p>
           <p className="text-xs text-muted-foreground">
             Operating mode <span className="font-mono">{system.operating_mode || "unknown"}</span>
@@ -194,7 +218,7 @@ function KpiTile({
   };
   const t = tone[accent];
   return (
-    <Card className={`card-lift relative overflow-hidden ${t.card}`}>
+    <Card className={`anim-fade-up card-lift group relative overflow-hidden ${t.card}`}>
       <CardContent className="flex items-start justify-between gap-3 p-4">
         <div className="min-w-0">
           <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
@@ -204,7 +228,7 @@ function KpiTile({
             <CountUp value={value} />
           </p>
         </div>
-        <div className={`grid size-9 shrink-0 place-items-center rounded-xl shadow-md shadow-black/5 ring-1 ring-black/5 ${t.icon}`}>
+        <div className={`grid size-9 shrink-0 place-items-center rounded-xl shadow-md shadow-black/5 ring-1 ring-black/5 transition-transform duration-300 group-hover:scale-110 ${t.icon}`}>
           {icon}
         </div>
       </CardContent>

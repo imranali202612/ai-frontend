@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { Reveal, Stagger, StaggerItem } from "@/components/motion/primitives";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -203,41 +204,46 @@ export function PendingApprovalsCard({
 
   return (
     <>
-      <Card className="overflow-hidden rounded-2xl border-amber-500/35 bg-gradient-to-br from-amber-500/[0.06] via-card to-card shadow-md shadow-amber-500/10">
-        <CardHeader className="flex flex-col gap-2 pb-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <div className="grid size-10 place-items-center rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-400">
-              <Bell className="size-5" />
+      <Reveal direction="up">
+        <Card className="surface card-lift relative overflow-hidden rounded-2xl border-amber-500/35 bg-gradient-to-br from-amber-500/[0.07] via-card to-card shadow-md shadow-amber-500/10">
+          <CardHeader className="flex flex-col gap-2 pb-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-3">
+              <div className="grid size-11 place-items-center rounded-xl bg-gradient-to-br from-amber-500 to-orange-500 text-white shadow-md shadow-amber-500/25 ring-1 ring-black/5">
+                <Bell className="size-5" />
+              </div>
+              <div>
+                <CardTitle className="text-lg font-semibold tracking-tight">Awaiting your approval</CardTitle>
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  MIA detected actionable conditions and prepared {data.total} campaign
+                  {data.total === 1 ? "" : "s"}. Review and approve to send (test mode), or reject.
+                </p>
+              </div>
             </div>
-            <div>
-              <CardTitle className="text-lg font-semibold">Awaiting your approval</CardTitle>
-              <p className="text-xs text-muted-foreground">
-                MIA detected actionable conditions and prepared {data.total} campaign
-                {data.total === 1 ? "" : "s"}. Review and approve to send (test mode), or reject.
-              </p>
-            </div>
-          </div>
-          <Badge
-            variant="outline"
-            className="gap-1.5 border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400"
-          >
-            <Inbox className="size-3.5" />
-            {data.total} pending
-          </Badge>
-        </CardHeader>
-        <CardContent className="stagger-children space-y-3">
-          {data.pending.map((d) => (
-            <PendingRow
-              key={d.decision_id}
-              decision={d}
-              branches={branches}
-              busy={busy?.id === d.decision_id ? busy.action : null}
-              onApprove={() => approve(d)}
-              onRequestReject={() => setRejectTarget(d)}
-            />
-          ))}
-        </CardContent>
-      </Card>
+            <Badge
+              variant="outline"
+              className="gap-1.5 rounded-full border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300"
+            >
+              <Inbox className="size-3.5" />
+              {data.total} pending
+            </Badge>
+          </CardHeader>
+          <CardContent>
+            <Stagger className="space-y-3" gap={0.07}>
+              {data.pending.map((d) => (
+                <StaggerItem key={d.decision_id}>
+                  <PendingRow
+                    decision={d}
+                    branches={branches}
+                    busy={busy?.id === d.decision_id ? busy.action : null}
+                    onApprove={() => approve(d)}
+                    onRequestReject={() => setRejectTarget(d)}
+                  />
+                </StaggerItem>
+              ))}
+            </Stagger>
+          </CardContent>
+        </Card>
+      </Reveal>
 
       <RejectDialog
         target={rejectTarget}
@@ -272,20 +278,20 @@ function PendingRow({
   const audience = decision.customers_targeted || decision.segment?.customer_count || 0;
 
   return (
-    <div className="anim-fade-up card-lift rounded-lg border border-border bg-background p-4">
+    <div className="card-lift rounded-2xl border border-border/70 bg-card/80 p-4 transition hover:border-amber-500/30">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0 space-y-2">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="outline" className="gap-1.5 border-primary/30 bg-primary/5 text-primary">
+            <Badge variant="outline" className="gap-1.5 rounded-full border-primary/30 bg-primary/5 text-primary">
               <Sparkles className="size-3.5" />
               {trigger}
             </Badge>
-            <Badge variant="outline" className="gap-1.5">
+            <Badge variant="outline" className="gap-1.5 rounded-full">
               <Users className="size-3.5" />
               {formatNumber(audience)} customers
             </Badge>
             {(sms > 0 || email > 0) && (
-              <Badge variant="outline" className="text-[11px] text-muted-foreground">
+              <Badge variant="outline" className="rounded-full text-[11px] text-muted-foreground">
                 {sms > 0 && `SMS ×${sms}`}
                 {sms > 0 && email > 0 && " · "}
                 {email > 0 && `Email ×${email}`}
@@ -317,7 +323,7 @@ function PendingRow({
             )}
             Reject
           </Button>
-          <Button size="sm" disabled={busy != null} onClick={onApprove}>
+          <Button size="sm" className="shine" disabled={busy != null} onClick={onApprove}>
             {busy === "approve" ? (
               <Loader2 className="mr-1 size-3.5 animate-spin" />
             ) : (
@@ -397,10 +403,10 @@ function RejectDialog({
                     type="button"
                     onClick={() => setReasonCategory(opt.id)}
                     disabled={busy || pending}
-                    className={`rounded-lg border p-3 text-left transition ${
+                    className={`rounded-xl border p-3 text-left transition ${
                       active
                         ? "border-destructive bg-destructive/5"
-                        : "border-border hover:border-foreground/30"
+                        : "border-border hover:border-foreground/30 hover:bg-muted/30"
                     }`}
                   >
                     <p className="text-sm font-semibold">{opt.label}</p>

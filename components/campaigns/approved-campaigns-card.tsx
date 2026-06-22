@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, Loader2, RotateCcw, Trash2, Users } from "lucide-react";
+import { ArrowRight, CheckCircle2, Inbox, Loader2, RotateCcw, Trash2, Users } from "lucide-react";
 
+import { Reveal, Stagger, StaggerItem } from "@/components/motion/primitives";
 import { Button } from "@/components/ui/button";
 import {
   InvestorCard,
@@ -100,16 +101,17 @@ export function ApprovedCampaignsCard({ branchId }: { branchId: string | number 
   }, [branchId, router]);
 
   return (
-    <InvestorCard>
+    <Reveal direction="up">
+      <InvestorCard className="surface card-lift">
       <InvestorCardHeader>
         <div className="flex items-center gap-3">
-          <span className="grid size-9 place-items-center rounded-xl bg-emerald-500/10 text-emerald-600 ring-1 ring-emerald-500/20">
+          <span className="grid size-10 place-items-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-md shadow-emerald-500/25 ring-1 ring-black/5">
             <CheckCircle2 className="size-4" />
           </span>
           <InvestorCardTitle>Approved campaigns</InvestorCardTitle>
         </div>
         <div className="flex items-center gap-2">
-          <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
+          <span className="rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-300">
             {items.length} approved
           </span>
           <Button
@@ -130,53 +132,63 @@ export function ApprovedCampaignsCard({ branchId }: { branchId: string | number 
       </InvestorCardHeader>
       <InvestorCardContent className="space-y-3">
         {loading ? (
-          <p className="py-6 text-center text-sm text-muted-foreground">Loading…</p>
+          <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground">
+            <Loader2 className="size-4 animate-spin" /> Loading approved campaigns…
+          </div>
         ) : items.length === 0 ? (
-          <p className="py-6 text-center text-sm text-muted-foreground">
-            No approved campaigns yet. Approve one from the pending inbox above.
-          </p>
+          <div className="rounded-2xl border border-dashed border-border bg-muted/20 px-6 py-10 text-center">
+            <div className="mx-auto grid size-11 place-items-center rounded-full bg-muted text-muted-foreground">
+              <Inbox className="size-5" />
+            </div>
+            <p className="mt-3 text-sm font-medium">No approved campaigns yet</p>
+            <p className="mx-auto mt-1 max-w-xs text-xs text-muted-foreground">
+              Approve one from the pending inbox above and it will appear here.
+            </p>
+          </div>
         ) : (
-          items.map((d) => {
-            const audience = d.customers_targeted || d.segment?.customer_count || 0;
-            return (
-              <div
-                key={d.decision_id}
-                className="flex flex-col gap-2 rounded-lg border border-border bg-background p-3 sm:flex-row sm:items-center sm:justify-between"
-              >
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold leading-snug">
-                    {d.offer?.description?.trim() || "General invitation"}
-                  </p>
-                  <p className="mt-0.5 text-[11px] text-muted-foreground">
-                    {humanTrigger(d.trigger_type)} · <Users className="-mt-0.5 inline size-3" />{" "}
-                    {audience} customers
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Button asChild size="sm" variant="ghost">
-                    <Link href={`/studio/campaigns/${encodeURIComponent(d.decision_id)}`}>
-                      View <ArrowRight className="ml-1 size-3.5" />
-                    </Link>
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => void remove(d.decision_id)}
-                    disabled={busyId === d.decision_id}
-                  >
-                    {busyId === d.decision_id ? (
-                      <Loader2 className="mr-1 size-3.5 animate-spin" />
-                    ) : (
-                      <Trash2 className="mr-1 size-3.5" />
-                    )}
-                    Delete
-                  </Button>
-                </div>
-              </div>
-            );
-          })
+          <Stagger className="space-y-3" gap={0.06}>
+            {items.map((d) => {
+              const audience = d.customers_targeted || d.segment?.customer_count || 0;
+              return (
+                <StaggerItem key={d.decision_id}>
+                  <div className="card-lift flex flex-col gap-2 rounded-2xl border border-border/70 bg-card/80 p-3.5 transition hover:border-emerald-500/30 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold leading-snug">
+                        {d.offer?.description?.trim() || "General invitation"}
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-muted-foreground">
+                        {humanTrigger(d.trigger_type)} · <Users className="-mt-0.5 inline size-3" />{" "}
+                        {audience} customers
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Button asChild size="sm" variant="ghost">
+                        <Link href={`/studio/campaigns/${encodeURIComponent(d.decision_id)}`}>
+                          View <ArrowRight className="ml-1 size-3.5" />
+                        </Link>
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => void remove(d.decision_id)}
+                        disabled={busyId === d.decision_id}
+                      >
+                        {busyId === d.decision_id ? (
+                          <Loader2 className="mr-1 size-3.5 animate-spin" />
+                        ) : (
+                          <Trash2 className="mr-1 size-3.5" />
+                        )}
+                        Delete
+                      </Button>
+                    </div>
+                  </div>
+                </StaggerItem>
+              );
+            })}
+          </Stagger>
         )}
       </InvestorCardContent>
-    </InvestorCard>
+      </InvestorCard>
+    </Reveal>
   );
 }

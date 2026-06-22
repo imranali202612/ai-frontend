@@ -11,6 +11,7 @@ import {
   Mail,
   MessageSquare,
   Plus,
+  Sparkles,
   Tag,
   TriangleAlert,
   Users,
@@ -21,6 +22,7 @@ import { toast } from "sonner";
 import { OptionCard } from "@/components/campaigns/option-card";
 import { CouponPicker, type CouponCatalogItem } from "@/components/campaigns/coupon-picker";
 import { rememberGeneratingCampaign } from "@/components/campaigns/generating-banner";
+import { Magnetic, Reveal, SpotlightCard } from "@/components/motion/primitives";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -513,20 +515,23 @@ export function CampaignBuilder({
 
   if (result) {
     return (
-      <Card className="border-emerald-500/30 bg-emerald-500/5">
-        <CardContent className="p-6 sm:p-8">
-          <div className="flex items-start gap-4">
-            <div className="grid size-12 place-items-center rounded-lg border border-emerald-500/40 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+      <Reveal direction="up">
+        <SpotlightCard className="surface relative overflow-hidden rounded-3xl border-emerald-500/30">
+          <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden opacity-50">
+            <div className="aurora-field" />
+          </div>
+          <div className="flex items-start gap-4 p-6 sm:p-8">
+            <div className="grid size-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-md shadow-emerald-500/25">
               <CheckCircle2 className="size-6" />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-medium uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-400">
                 Generation started
               </p>
               <h2 className="mt-2 text-2xl font-semibold tracking-tight">
                 MIA is building your campaign now.
               </h2>
-              <p className="mt-2 text-sm text-muted-foreground">
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
                 Personalized SMS and email previews for{" "}
                 <span className="font-medium text-foreground">{selectedBranch?.name}</span> are being generated.
                 This usually takes 30 to 60 seconds.
@@ -556,7 +561,7 @@ export function CampaignBuilder({
                 />
               </div>
               <div className="mt-5 flex flex-wrap gap-2">
-                <Button asChild>
+                <Button asChild className="shine">
                   <Link href="/studio">
                     View campaigns <ArrowRight className="ml-1 size-4" />
                   </Link>
@@ -575,8 +580,8 @@ export function CampaignBuilder({
               <p className="mt-3 font-mono text-[11px] text-muted-foreground">{result.name}</p>
             </div>
           </div>
-        </CardContent>
-      </Card>
+        </SpotlightCard>
+      </Reveal>
     );
   }
 
@@ -617,30 +622,35 @@ export function CampaignBuilder({
             sees the branch state before configuring anything. Red when
             URL missing (blocks launch); amber when no online coupons
             (will send brand-only); green when both healthy. */}
-        <PreflightBanner
-          loading={readinessLoading}
-          retrying={readinessRetrying}
-          error={readinessError}
-          readiness={readiness}
-          isNoOffer={isNoOffer}
-          onRetry={() => void loadReadiness()}
-        />
+        <Reveal direction="up">
+          <PreflightBanner
+            loading={readinessLoading}
+            retrying={readinessRetrying}
+            error={readinessError}
+            readiness={readiness}
+            isNoOffer={isNoOffer}
+            onRetry={() => void loadReadiness()}
+          />
+        </Reveal>
 
-        <SectionCard step="Step 1" title="Restaurant" subtitle="Pick the location this campaign is for.">
-          <Select value={String(draft.branchId)} onValueChange={(v) => changeBranch(Number(v))}>
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {branches.map((b) => (
-                <SelectItem key={b.branch_id} value={String(b.branch_id)}>
-                  {b.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </SectionCard>
+        <Reveal direction="up" delay={0.05}>
+          <SectionCard step="Step 1" title="Restaurant" subtitle="Pick the location this campaign is for.">
+            <Select value={String(draft.branchId)} onValueChange={(v) => changeBranch(Number(v))}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {branches.map((b) => (
+                  <SelectItem key={b.branch_id} value={String(b.branch_id)}>
+                    {b.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </SectionCard>
+        </Reveal>
 
+        <Reveal direction="up" delay={0.1}>
         <SectionCard
           step="Step 2"
           title={isNoOffer ? "Brand-presence message" : "Offer & coupon"}
@@ -702,10 +712,13 @@ export function CampaignBuilder({
                     />
                   </>
                 ) : (
-                  <div className="rounded-md border border-dashed border-amber-300 bg-amber-50 px-3 py-2.5 text-xs text-amber-900">
-                    No active online coupons were found for this branch. Create an
-                    online-redeemable coupon in your POS and refresh — or switch
-                    to “Brand presence · no offer” above to send without a discount.
+                  <div className="flex items-start gap-2.5 rounded-xl border border-dashed border-amber-500/40 bg-amber-500/10 px-3.5 py-3 text-xs leading-relaxed text-amber-700 dark:text-amber-300">
+                    <TriangleAlert className="mt-0.5 size-3.5 shrink-0" />
+                    <span>
+                      No active online coupons were found for this branch. Create an
+                      online-redeemable coupon in your POS and refresh — or switch
+                      to “Brand presence · no offer” above to send without a discount.
+                    </span>
                   </div>
                 )}
               </div>
@@ -809,7 +822,9 @@ export function CampaignBuilder({
             </>
           )}
         </SectionCard>
+        </Reveal>
 
+        <Reveal direction="up" delay={0.15}>
         <SectionCard
           step="Step 3"
           title="Audience"
@@ -870,7 +885,9 @@ export function CampaignBuilder({
             })()}
           </div>
         </SectionCard>
+        </Reveal>
 
+        <Reveal direction="up" delay={0.2}>
         <SectionCard
           step="Step 4"
           title="Tone & channels"
@@ -919,6 +936,7 @@ export function CampaignBuilder({
             />
           </div>
         </SectionCard>
+        </Reveal>
 
         {launch.error && (
           <Alert variant="destructive">
@@ -929,23 +947,29 @@ export function CampaignBuilder({
           </Alert>
         )}
 
-        <Card
+        <Reveal direction="up" delay={0.25}>
+        <SpotlightCard
           className={
             launchBlocked
-              ? "rounded-2xl border-red-300/60 bg-red-50/50 shadow-sm"
-              : "rounded-2xl border-primary/25 bg-gradient-to-br from-primary/[0.07] via-card to-card shadow-md shadow-primary/10"
+              ? "surface relative overflow-hidden rounded-3xl border-destructive/30"
+              : "surface relative overflow-hidden rounded-3xl border-primary/25"
           }
         >
-          <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
+          {!launchBlocked && (
+            <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden opacity-60">
+              <div className="aurora-field" />
+            </div>
+          )}
+          <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
             <div>
               <p
-                className={`text-[10px] font-medium uppercase tracking-wider ${
-                  launchBlocked ? "text-red-700" : "text-primary"
+                className={`text-[10px] font-semibold uppercase tracking-[0.14em] ${
+                  launchBlocked ? "text-destructive" : "text-primary"
                 }`}
               >
                 {launchBlocked ? "Cannot launch yet" : "Ready to generate"}
               </p>
-              <p className="mt-1 text-base font-semibold">
+              <p className="mt-1.5 text-base font-semibold">
                 {selectedBranch?.name || "Restaurant"} · {audienceOptions.find((a) => a.id === draft.audience)?.label} ·{" "}
                 {toneOptions.find((t) => t.id === draft.tone)?.label}
               </p>
@@ -960,33 +984,43 @@ export function CampaignBuilder({
                   : "No active POS coupons · brand-only message"}
               </p>
             </div>
-            <Button
-              size="lg"
-              disabled={
-                launch.isPending ||
-                !draft.offerDescription.trim() ||
-                draft.channels.length === 0 ||
-                launchBlocked
-              }
-              onClick={() => launch.mutate()}
-            >
-              {launch.isPending && <Loader2 className="mr-2 size-4 animate-spin" />}
-              {launch.isPending
-                ? "Generating..."
-                : couponSelectionMissing
-                ? "Select a coupon to launch"
-                : launchBlocked
-                ? "Fix setup to launch"
-                : "Generate AI Preview"}
-            </Button>
-          </CardContent>
-        </Card>
+            <Magnetic>
+              <Button
+                size="lg"
+                className="shine"
+                disabled={
+                  launch.isPending ||
+                  !draft.offerDescription.trim() ||
+                  draft.channels.length === 0 ||
+                  launchBlocked
+                }
+                onClick={() => launch.mutate()}
+              >
+                {launch.isPending && <Loader2 className="mr-2 size-4 animate-spin" />}
+                {launch.isPending
+                  ? "Generating..."
+                  : couponSelectionMissing
+                  ? "Select a coupon to launch"
+                  : launchBlocked
+                  ? "Fix setup to launch"
+                  : "Generate AI Preview"}
+              </Button>
+            </Magnetic>
+          </div>
+        </SpotlightCard>
+        </Reveal>
       </div>
 
-      <aside className="space-y-4 lg:sticky lg:top-24">
-        <Card className="overflow-hidden rounded-2xl border-border/50 shadow-lg shadow-primary/5">
+      <Reveal direction="left" delay={0.1} className="lg:sticky lg:top-24">
+      <aside className="space-y-4">
+        <SpotlightCard className="surface overflow-hidden rounded-2xl">
           <CardHeader className="border-b border-border/40 bg-muted/25 pb-3">
-            <CardTitle className="text-sm font-semibold">Campaign preview</CardTitle>
+            <CardTitle className="flex items-center gap-2 text-sm font-semibold">
+              <span className="grid size-7 place-items-center rounded-xl bg-primary/10 text-primary">
+                <Sparkles className="size-3.5" />
+              </span>
+              Campaign preview
+            </CardTitle>
           </CardHeader>
           <CardContent className="space-y-2 text-sm">
             <PreviewRow label="Restaurant" value={selectedBranch?.name || `Branch #${draft.branchId}`} />
@@ -1027,7 +1061,7 @@ export function CampaignBuilder({
             <PreviewRow label="Tone" value={toneOptions.find((t) => t.id === draft.tone)?.label || "—"} />
             <PreviewRow label="Channels" value={draft.channels.map((c) => c.toUpperCase()).join(" + ") || "—"} />
           </CardContent>
-        </Card>
+        </SpotlightCard>
         {isNoOffer ? (
           <p className="text-xs text-muted-foreground">
             MIA writes a warm, brand-only SMS and email built around{" "}
@@ -1047,6 +1081,7 @@ export function CampaignBuilder({
           </p>
         )}
       </aside>
+      </Reveal>
     </div>
   );
 }
@@ -1062,11 +1097,21 @@ function SectionCard({
   subtitle: string;
   children: React.ReactNode;
 }) {
+  // "Step 1" → "1" for the numbered chip; full label still announced for a11y.
+  const stepNumber = step.replace(/[^0-9]/g, "") || step;
   return (
-    <Card className="overflow-hidden rounded-2xl border-border/50 shadow-sm transition-shadow duration-300 hover:shadow-md">
+    <Card className="surface card-lift overflow-hidden rounded-2xl">
       <CardHeader className="border-b border-border/40 bg-muted/20 pb-4">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-primary/80">{step}</p>
-        <CardTitle className="mt-1 text-base font-semibold">{title}</CardTitle>
+        <div className="flex items-center gap-2.5">
+          <span
+            className="grid size-7 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-primary to-brand text-xs font-bold tabular-nums text-primary-foreground shadow-sm shadow-primary/25"
+            aria-hidden="true"
+          >
+            {stepNumber}
+          </span>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-primary/80">{step}</p>
+        </div>
+        <CardTitle className="mt-2 text-base font-semibold">{title}</CardTitle>
         <p className="text-sm text-muted-foreground">{subtitle}</p>
       </CardHeader>
       <CardContent className="space-y-4 pt-5">{children}</CardContent>
@@ -1085,7 +1130,7 @@ function PreviewRow({ label, value, mono }: { label: string; value: string; mono
 
 function DerivedFact({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
   return (
-    <div className="rounded-lg border border-border/60 bg-background/70 px-3 py-1.5">
+    <div className="rounded-xl border border-border/60 bg-background/70 px-3 py-1.5 transition-colors hover:border-primary/30">
       <p className="text-[9px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">{label}</p>
       <p className={`text-sm font-semibold ${mono ? "font-mono text-[12px]" : ""}`}>{value}</p>
     </div>
@@ -1094,7 +1139,7 @@ function DerivedFact({ label, value, mono }: { label: string; value: string; mon
 
 function Field({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
   return (
-    <div className="rounded-md border border-border bg-background/60 p-3">
+    <div className="rounded-xl border border-border/60 bg-background/60 p-3">
       <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{label}</p>
       <p className={`mt-1 text-sm font-semibold ${mono ? "font-mono" : ""}`}>{value}</p>
     </div>
@@ -1156,12 +1201,12 @@ function PreflightBanner({
 
   if (error || !readiness) {
     return (
-      <Alert className="border-amber-300 bg-amber-50">
-        <TriangleAlert className="size-4 text-amber-700" />
-        <AlertTitle className="text-amber-900">
+      <Alert className="border-amber-500/40 bg-amber-500/10">
+        <TriangleAlert className="size-4 text-amber-600 dark:text-amber-400" />
+        <AlertTitle className="text-amber-700 dark:text-amber-300">
           {retrying ? "Reconnecting to your branch..." : "Could not check branch readiness"}
         </AlertTitle>
-        <AlertDescription className="text-amber-900/80 space-y-2">
+        <AlertDescription className="space-y-2 text-amber-700/90 dark:text-amber-300/90">
           <p>
             {error ||
               "MIA could not reach the readiness check (often during nightly database maintenance). This does not mean your ordering URL is missing."}
@@ -1189,18 +1234,18 @@ function PreflightBanner({
 
   if (url.status === "error") {
     return (
-      <Alert className="border-amber-300 bg-amber-50">
+      <Alert className="border-amber-500/40 bg-amber-500/10">
         {retrying ? (
-          <Loader2 className="size-4 animate-spin text-amber-700" />
+          <Loader2 className="size-4 animate-spin text-amber-600 dark:text-amber-400" />
         ) : (
-          <TriangleAlert className="size-4 text-amber-700" />
+          <TriangleAlert className="size-4 text-amber-600 dark:text-amber-400" />
         )}
-        <AlertTitle className="text-amber-900">
+        <AlertTitle className="text-amber-700 dark:text-amber-300">
           {retrying
             ? "Waiting for database — checking again..."
             : "Temporary issue — not a missing URL"}
         </AlertTitle>
-        <AlertDescription className="text-amber-900/80 space-y-2">
+        <AlertDescription className="space-y-2 text-amber-700/90 dark:text-amber-300/90">
           <p>
             {url.reason ||
               "restaurant_db is temporarily unreachable (common during nightly backups). Your ordering link is probably still fine."}
@@ -1225,10 +1270,10 @@ function PreflightBanner({
 
   if (readiness.check_status === "stale_ok") {
     return (
-      <Alert className="border-amber-200 bg-amber-50/80">
-        <TriangleAlert className="size-4 text-amber-700" />
-        <AlertTitle className="text-amber-900">Using last-known-good branch profile</AlertTitle>
-        <AlertDescription className="text-amber-900/80">
+      <Alert className="border-amber-500/30 bg-amber-500/10">
+        <TriangleAlert className="size-4 text-amber-600 dark:text-amber-400" />
+        <AlertTitle className="text-amber-700 dark:text-amber-300">Using last-known-good branch profile</AlertTitle>
+        <AlertDescription className="text-amber-700/90 dark:text-amber-300/90">
           Database is in a short maintenance window, so MIA is using your cached ordering URL
           {readiness.last_verified_at
             ? ` (last verified ${readiness.last_verified_at})`
@@ -1265,12 +1310,12 @@ function PreflightBanner({
   if (!isNoOffer && coupons.count === 0) {
     // Soft warning — campaign will still launch but as brand-only.
     return (
-      <Alert className="border-amber-300 bg-amber-50">
-        <TriangleAlert className="size-4 text-amber-700" />
-        <AlertTitle className="text-amber-900">
+      <Alert className="border-amber-500/40 bg-amber-500/10">
+        <TriangleAlert className="size-4 text-amber-600 dark:text-amber-400" />
+        <AlertTitle className="text-amber-700 dark:text-amber-300">
           Heads up — no active POS coupons
         </AlertTitle>
-        <AlertDescription className="text-amber-900/80">
+        <AlertDescription className="text-amber-700/90 dark:text-amber-300/90">
           MIA can still send this campaign, but{" "}
           <span className="font-medium">without a discount code</span> (a
           warm brand message instead). To send an offer, create a coupon in
@@ -1282,10 +1327,10 @@ function PreflightBanner({
 
   // Healthy — quietly green so the operator's eye isn't drawn here.
   return (
-    <Alert className="border-emerald-200 bg-emerald-50">
-      <CheckCircle2 className="size-4 text-emerald-700" />
-      <AlertTitle className="text-emerald-900">Branch ready</AlertTitle>
-      <AlertDescription className="text-emerald-900/80">
+    <Alert className="border-emerald-500/30 bg-emerald-500/10">
+      <CheckCircle2 className="size-4 text-emerald-600 dark:text-emerald-400" />
+      <AlertTitle className="text-emerald-700 dark:text-emerald-300">Branch ready</AlertTitle>
+      <AlertDescription className="text-emerald-700/90 dark:text-emerald-300/90">
         Ordering link{" "}
         <a
           href={url.value || "#"}

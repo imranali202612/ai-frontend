@@ -79,7 +79,7 @@ export default async function NewCampaignPage({ searchParams }: PageProps) {
             </Button>
           }
         />
-        <Alert variant="destructive" className="mt-4">
+        <Alert variant="destructive" className="anim-fade-up mt-4 rounded-2xl">
           <AlertTriangle className="size-4" />
           <AlertTitle>Restaurant not found</AlertTitle>
           <AlertDescription>

@@ -23,8 +23,29 @@ import {
 import { Brand } from "@/components/app/brand";
 import { ComparisonTable } from "@/components/marketing/comparison-table";
 import { FiveAgentsStrip } from "@/components/marketing/five-agents-strip";
+import { AttributionFunnel } from "@/components/marketing/attribution-funnel";
+import { LogoMarquee } from "@/components/marketing/logo-marquee";
+import {
+  Magnetic,
+  Reveal,
+  SpotlightCard,
+  Stagger,
+  StaggerItem,
+  TiltCard,
+} from "@/components/motion/primitives";
 import { Button } from "@/components/ui/button";
 import { CountUp } from "@/components/ui/count-up";
+
+const TRUSTED = [
+  "Falafel Flare",
+  "Izzy's Brooklyn Bagels",
+  "Dosa Place",
+  "Nizario's Pizza",
+  "Urban Punjab",
+  "Boil Daddy's",
+  "Omega Burgers",
+  "Pho Ha",
+] as const;
 
 export default function MarketingHome() {
   return (
@@ -37,11 +58,13 @@ export default function MarketingHome() {
             <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
               <Link href="/login">Sign in</Link>
             </Button>
-            <Button asChild size="sm">
-              <Link href="/login">
-                Open Studio <ArrowRight className="ml-1 size-4" />
-              </Link>
-            </Button>
+            <Magnetic>
+              <Button asChild size="sm" className="shine">
+                <Link href="/login">
+                  Open Studio <ArrowRight className="ml-1 size-4" />
+                </Link>
+              </Button>
+            </Magnetic>
           </div>
         </div>
       </header>
@@ -50,68 +73,93 @@ export default function MarketingHome() {
         {/* HERO — side-by-side with product preview card */}
         <section className="relative overflow-hidden">
           <div className="pointer-events-none absolute inset-0 -z-10 bg-mesh-chiron-light dark:bg-mesh-chiron" />
-          <div className="pointer-events-none absolute inset-0 -z-10">
-            <div className="absolute inset-x-0 top-[-10%] h-[44rem] bg-[radial-gradient(60%_55%_at_50%_0%,var(--halo-primary),transparent_70%)] dark:bg-[radial-gradient(60%_55%_at_50%_0%,var(--halo-brand),transparent_70%)]" />
+          <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+            <div className="aurora-field opacity-60" />
           </div>
+          <div className="pointer-events-none absolute inset-0 -z-10 bg-grid opacity-60" />
 
-          <div className="mx-auto grid max-w-6xl gap-12 px-4 py-20 sm:px-6 sm:py-24 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
+          <div className="mx-auto grid max-w-6xl gap-12 px-4 py-20 sm:px-6 sm:py-28 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
             <div>
-              <span className="anim-fade-up inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-xs font-medium text-primary">
-                <BrainCircuit className="size-3" />
-                Autonomous restaurant intelligence
-              </span>
-              <h1 className="anim-fade-up delay-100 mt-6 max-w-2xl text-balance text-4xl font-semibold tracking-tight sm:text-5xl lg:text-6xl">
-                <span className="gradient-text-brand">Faster</span> recovery.{" "}
-                <span className="gradient-text-brand">Smarter</span> guests.{" "}
-                <span className="gradient-text-brand">Five AI agents</span> on every slowdown.
-              </h1>
-              <p className="anim-fade-up delay-200 mt-5 max-w-xl text-pretty text-base text-muted-foreground sm:text-lg">
-                MIA learns your patterns, spots a slowdown the moment it starts, decides which guests to
-                bring back, and drafts the perfect outreach — then waits for your one-tap approval before
-                anything reaches a customer.
-              </p>
-              <div className="anim-fade-up delay-300 mt-8 flex flex-wrap items-center gap-3">
-                <Button asChild size="lg">
-                  <Link href="/login">
-                    Sign in to Studio <ArrowRight className="ml-1 size-4" />
-                  </Link>
-                </Button>
-                <Button asChild variant="outline" size="lg">
-                  <Link href="#how">See how it works</Link>
-                </Button>
-              </div>
-              <p className="anim-fade-up delay-400 mt-4 text-xs text-muted-foreground">
-                Test mode by default. No customer is ever messaged without your tap.
-              </p>
+              <Reveal direction="up">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-xs font-medium text-primary backdrop-blur-sm">
+                  <span className="relative flex size-2">
+                    <span className="absolute inline-flex size-full animate-ping rounded-full bg-brand-bright opacity-60" />
+                    <span className="relative inline-flex size-2 rounded-full bg-brand" />
+                  </span>
+                  Autonomous restaurant intelligence
+                </span>
+              </Reveal>
+              <Reveal direction="up" delay={0.08}>
+                <h1 className="mt-6 max-w-2xl text-balance text-4xl font-semibold tracking-tight sm:text-5xl lg:text-6xl">
+                  <span className="gradient-text-animate">Faster</span> recovery.{" "}
+                  <span className="gradient-text-animate">Smarter</span> guests.{" "}
+                  <span className="gradient-text-animate">Five AI agents</span> on
+                  every slowdown.
+                </h1>
+              </Reveal>
+              <Reveal direction="up" delay={0.16}>
+                <p className="mt-5 max-w-xl text-pretty text-base text-muted-foreground sm:text-lg">
+                  MIA learns your patterns, spots a slowdown the moment it starts,
+                  decides which guests to bring back, and drafts the perfect
+                  outreach — then waits for your one-tap approval before anything
+                  reaches a customer.
+                </p>
+              </Reveal>
+              <Reveal direction="up" delay={0.24}>
+                <div className="mt-8 flex flex-wrap items-center gap-3">
+                  <Magnetic>
+                    <Button asChild size="lg" className="shine">
+                      <Link href="/login">
+                        Sign in to Studio <ArrowRight className="ml-1 size-4" />
+                      </Link>
+                    </Button>
+                  </Magnetic>
+                  <Button asChild variant="outline" size="lg">
+                    <Link href="#how">See how it works</Link>
+                  </Button>
+                </div>
+              </Reveal>
+              <Reveal direction="up" delay={0.32}>
+                <p className="mt-4 text-xs text-muted-foreground">
+                  Test mode by default. No customer is ever messaged without your
+                  tap.
+                </p>
+              </Reveal>
             </div>
 
-            {/* Hero visual — product preview card */}
-            <div className="anim-fade-up delay-200 relative">
+            {/* Hero visual — product preview card with cursor tilt */}
+            <Reveal direction="left" delay={0.2} className="relative">
               <div className="absolute -inset-6 -z-10 rounded-[2rem] bg-[radial-gradient(60%_60%_at_50%_50%,var(--halo-brand),transparent_70%)] blur-2xl" />
-              <div className="glass-panel accent-glow relative overflow-hidden rounded-2xl shadow-2xl shadow-primary/10">
+              <TiltCard className="glass-panel accent-glow relative overflow-hidden rounded-3xl shadow-2xl shadow-primary/10">
                 {/* Window chrome */}
                 <div className="flex items-center gap-1.5 border-b border-border/60 bg-muted/40 px-4 py-3">
                   <span className="size-2.5 rounded-full bg-rose-400/70" />
                   <span className="size-2.5 rounded-full bg-amber-400/70" />
                   <span className="size-2.5 rounded-full bg-emerald-400/70" />
-                  <span className="ml-3 text-[11px] font-medium text-muted-foreground">MIA Studio · Today&apos;s plan</span>
+                  <span className="ml-3 text-[11px] font-medium text-muted-foreground">
+                    MIA Studio · Today&apos;s plan
+                  </span>
                 </div>
                 <div className="space-y-4 p-5">
                   {/* Anomaly notice */}
-                  <div className="flex items-start gap-3 rounded-lg border border-amber-500/25 bg-amber-500/5 p-3">
-                    <Radar className="size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                  <div className="flex items-start gap-3 rounded-xl border border-amber-500/25 bg-amber-500/5 p-3">
+                    <span className="relative mt-0.5">
+                      <Radar className="size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                    </span>
                     <div className="space-y-0.5">
                       <p className="text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-300">
                         MIA noticed
                       </p>
                       <p className="text-sm">
-                        Lunch is running <span className="font-semibold">28% below</span> your normal pace.
+                        Lunch is running{" "}
+                        <span className="font-semibold">28% below</span> your
+                        normal pace.
                       </p>
                     </div>
                   </div>
 
                   {/* Action drafted */}
-                  <div className="space-y-2 rounded-lg border border-border/60 bg-background p-3">
+                  <div className="space-y-2 rounded-xl border border-border/60 bg-background p-3">
                     <div className="flex items-center justify-between gap-2 text-xs">
                       <span className="inline-flex items-center gap-1.5 font-medium text-primary">
                         <Wand2 className="size-3.5" /> Drafted in your voice
@@ -121,8 +169,10 @@ export default function MarketingHome() {
                       </span>
                     </div>
                     <p className="text-sm leading-relaxed">
-                      &ldquo;Hi Sarah — your usual lunch combo, 15% off if you stop by before 3pm.
-                      Code <span className="font-mono font-semibold">LUNCH-15</span>. Reply STOP to opt out.&rdquo;
+                      &ldquo;Hi Sarah — your usual lunch combo, 15% off if you
+                      stop by before 3pm. Code{" "}
+                      <span className="font-mono font-semibold">LUNCH-15</span>.
+                      Reply STOP to opt out.&rdquo;
                     </p>
                     <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
                       <span>SMS · 142 guests</span>
@@ -132,23 +182,26 @@ export default function MarketingHome() {
                   </div>
 
                   {/* Awaiting approval */}
-                  <div className="flex items-center justify-between gap-3 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2.5">
+                  <div className="flex items-center justify-between gap-3 rounded-xl border border-primary/30 bg-primary/5 px-3 py-2.5">
                     <span className="inline-flex items-center gap-2 text-sm font-medium">
                       <ShieldCheck className="size-4 text-primary" />
                       Awaiting your approval
                     </span>
-                    <span className="anim-accent-pulse size-2 rounded-full bg-primary" />
+                    <span className="relative flex size-2.5">
+                      <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary opacity-60" />
+                      <span className="relative inline-flex size-2.5 rounded-full bg-primary" />
+                    </span>
                   </div>
                 </div>
-              </div>
-            </div>
+              </TiltCard>
+            </Reveal>
           </div>
         </section>
 
         {/* VALUE STRIP — outcome-led numbers with animated counters */}
         <section className="relative overflow-hidden border-y border-border/60 bg-gradient-to-b from-background via-muted/30 to-background">
           <div className="pointer-events-none absolute inset-0 -z-10 bg-aurora opacity-60" />
-          <div className="stagger-children mx-auto grid max-w-6xl gap-6 px-4 py-14 sm:grid-cols-3 sm:px-6">
+          <Stagger className="mx-auto grid max-w-6xl gap-6 px-4 py-16 sm:grid-cols-3 sm:px-6">
             <AnimatedStat
               icon={<TrendingUp className="size-4" />}
               label="Sales recovery"
@@ -175,7 +228,7 @@ export default function MarketingHome() {
               prefix="<"
               sub="from MIA's draft to your one-tap approval — no campaign builder, no spreadsheets"
             />
-          </div>
+          </Stagger>
         </section>
 
         <FiveAgentsStrip />
@@ -190,31 +243,15 @@ export default function MarketingHome() {
               <CountUp value={30000000} duration={1800} className="font-bold text-foreground" suffix="+" />{" "}
               customers served
             </p>
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-x-10 gap-y-4 opacity-70">
-              {[
-                "Falafel Flare",
-                "Izzy's Brooklyn Bagels",
-                "Dosa Place",
-                "Nizario's Pizza",
-                "Urban Punjab",
-                "Boil Daddy's",
-                "Omega Burgers",
-                "Pho Ha",
-              ].map((name) => (
-                <span
-                  key={name}
-                  className="text-sm font-semibold tracking-tight text-muted-foreground/80 transition hover:text-foreground"
-                >
-                  {name}
-                </span>
-              ))}
+            <div className="mt-6">
+              <LogoMarquee names={TRUSTED} />
             </div>
           </div>
         </section>
 
         {/* HOW IT WORKS — reframed around AI + outcomes */}
         <section id="how" className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-24">
-          <div className="mb-12 max-w-2xl">
+          <Reveal className="mb-12 max-w-2xl">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-xs font-medium text-primary">
               <Sparkles className="size-3" />
               Built to act, not just analyze
@@ -223,12 +260,13 @@ export default function MarketingHome() {
               An AI that knows your restaurant — and earns its keep.
             </h2>
             <p className="mt-3 text-muted-foreground">
-              MIA is not another dashboard. It watches your real business in real time, decides when and
-              who to act on, and waits for your nod. Built on the same Innowi intelligence powering live
-              ordering, loyalty, and operations.
+              MIA is not another dashboard. It watches your real business in real
+              time, decides when and who to act on, and waits for your nod. Built
+              on the same Innowi intelligence powering live ordering, loyalty, and
+              operations.
             </p>
-          </div>
-          <div className="stagger-children grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          </Reveal>
+          <Stagger className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             <Feature
               icon={<Radar className="size-5" />}
               title="Spots slowdowns instantly"
@@ -259,7 +297,7 @@ export default function MarketingHome() {
               title="Shows the revenue earned"
               body="Per-restaurant attribution: coupon redemptions first, then time-window. See exactly what each campaign brought back."
             />
-          </div>
+          </Stagger>
         </section>
 
         <ComparisonTable />
@@ -267,7 +305,7 @@ export default function MarketingHome() {
         {/* CLOSED-LOOP ATTRIBUTION */}
         <section className="border-y border-border/60 bg-muted/20">
           <div className="mx-auto grid max-w-6xl gap-12 px-4 py-20 sm:px-6 sm:py-24 lg:grid-cols-[1fr_1fr] lg:items-center">
-            <div>
+            <Reveal direction="right">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/5 px-3 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">
                 <ShoppingBag className="size-3" />
                 Every dollar attributed
@@ -276,10 +314,10 @@ export default function MarketingHome() {
                 Sent &rarr; Clicked &rarr; Ordered. We close the loop.
               </h2>
               <p className="mt-3 text-muted-foreground">
-                MIA tags every link with a per-customer signed token, captures the click,
-                then watches your POS for redemptions inside the coupon window. The
-                dashboard shows you the full funnel for every campaign — not made-up
-                attribution, real coupon hits in your own database.
+                MIA tags every link with a per-customer signed token, captures the
+                click, then watches your POS for redemptions inside the coupon
+                window. The dashboard shows you the full funnel for every campaign
+                — not made-up attribution, real coupon hits in your own database.
               </p>
               <ul className="mt-6 space-y-3 text-sm">
                 <FunnelStep icon={<MessageSquare className="size-4" />} title="SMS sent" sub="Telnyx delivers, we record the receipt." />
@@ -288,29 +326,19 @@ export default function MarketingHome() {
                 <FunnelStep icon={<ShoppingBag className="size-4" />} title="Order placed" sub="Coupon code matched in your POS within the validity window." tone="amber" />
                 <FunnelStep icon={<CheckCircle2 className="size-4" />} title="Revenue attributed" sub="Per-customer subtotal rolled up to campaign ROI." tone="emerald" />
               </ul>
-            </div>
+            </Reveal>
 
             {/* Funnel visual */}
-            <div className="relative">
-              <div className="absolute -inset-4 -z-10 rounded-[2rem] bg-[radial-gradient(60%_60%_at_50%_50%,oklch(0.74_0.10_140/0.18),transparent_70%)] blur-2xl" />
-              <div className="space-y-3 rounded-2xl border border-border/60 bg-card p-5 shadow-xl shadow-emerald-500/5">
-                <FunnelBar label="Sent · 238" value={100} tone="bg-slate-500" />
-                <FunnelBar label="Delivered · 232" value={97} tone="bg-sky-500" />
-                <FunnelBar label="Opened · 168" value={71} tone="bg-violet-500" />
-                <FunnelBar label="Clicked · 87" value={37} tone="bg-fuchsia-500" />
-                <FunnelBar label="Ordered · 41 · $1,247" value={17} tone="bg-emerald-500" />
-                <p className="pt-2 text-center text-[11px] text-muted-foreground">
-                  Sample data · Real campaigns show the same shape, attributed to your POS
-                </p>
-              </div>
-            </div>
+            <Reveal direction="left" delay={0.1}>
+              <AttributionFunnel />
+            </Reveal>
           </div>
         </section>
 
         {/* TRUST + COMPLIANCE */}
         <section className="border-y border-border/60">
           <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-24">
-            <div className="mb-12 max-w-2xl">
+            <Reveal className="mb-12 max-w-2xl">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-xs font-medium text-primary">
                 <Lock className="size-3" />
                 Built for US compliance, not bolted on
@@ -319,12 +347,13 @@ export default function MarketingHome() {
                 Safety rails your customers (and your lawyer) will appreciate.
               </h2>
               <p className="mt-3 text-muted-foreground">
-                MIA enforces every gate before a single message leaves the building.
-                Your owner toggle is the final word; everything below it is automatic.
+                MIA enforces every gate before a single message leaves the
+                building. Your owner toggle is the final word; everything below it
+                is automatic.
               </p>
-            </div>
+            </Reveal>
 
-            <div className="stagger-children grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <Stagger className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" gap={0.06}>
               <ComplianceTile
                 icon={<MessageSquare className="size-4" />}
                 title="TCPA — STOP / HELP"
@@ -365,27 +394,35 @@ export default function MarketingHome() {
                 title="Kill switches"
                 body="Per-restaurant and global. The owner's toggle in Settings is the day-to-day switch; admin can yank everything in &lt;30 seconds if anything goes wrong."
               />
-            </div>
+            </Stagger>
           </div>
         </section>
 
         {/* CLOSING CTA */}
-        <section className="border-t border-border/60 bg-gradient-to-b from-background to-muted/40">
-          <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 px-4 py-16 sm:px-6 lg:flex-row lg:items-center">
-            <div className="max-w-2xl space-y-2">
-              <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-                Quiet hours don&rsquo;t stay quiet for long.
-              </h2>
-              <p className="text-muted-foreground">
-                Sign in, review MIA&rsquo;s first draft, and approve your first campaign in under a minute.
-              </p>
-            </div>
-            <div className="flex gap-2">
-              <Button asChild size="lg">
-                <Link href="/login">
-                  Open MIA Studio <ArrowRight className="ml-1 size-4" />
-                </Link>
-              </Button>
+        <section className="relative overflow-hidden border-t border-border/60 bg-gradient-to-b from-background to-muted/40">
+          <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+            <div className="aurora-field opacity-40" />
+          </div>
+          <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+            <div className="gradient-border surface relative overflow-hidden rounded-3xl px-6 py-12 text-center sm:px-12">
+              <Reveal>
+                <h2 className="mx-auto max-w-2xl text-3xl font-semibold tracking-tight sm:text-4xl">
+                  Quiet hours don&rsquo;t stay quiet for long.
+                </h2>
+                <p className="mx-auto mt-3 max-w-xl text-muted-foreground">
+                  Sign in, review MIA&rsquo;s first draft, and approve your first
+                  campaign in under a minute.
+                </p>
+                <div className="mt-8 flex justify-center">
+                  <Magnetic>
+                    <Button asChild size="lg" className="shine">
+                      <Link href="/login">
+                        Open MIA Studio <ArrowRight className="ml-1 size-4" />
+                      </Link>
+                    </Button>
+                  </Magnetic>
+                </div>
+              </Reveal>
             </div>
           </div>
         </section>
@@ -436,32 +473,17 @@ function FunnelStep({
   );
 }
 
-function FunnelBar({ label, value, tone }: { label: string; value: number; tone: string }) {
-  return (
-    <div>
-      <div className="mb-1 flex items-center justify-between text-xs">
-        <span className="font-medium">{label}</span>
-        <span className="tabular-nums text-muted-foreground">{value}%</span>
-      </div>
-      <div className="h-2 overflow-hidden rounded-full bg-muted">
-        <div
-          className={`h-full ${tone} transition-all duration-700`}
-          style={{ width: `${value}%` }}
-        />
-      </div>
-    </div>
-  );
-}
-
 function ComplianceTile({ icon, title, body }: { icon: React.ReactNode; title: string; body: string }) {
   return (
-    <div className="glass-panel card-lift anim-fade-up rounded-xl p-5">
-      <div className="mb-3 inline-flex size-8 items-center justify-center rounded-md bg-primary/10 text-primary">
-        {icon}
-      </div>
-      <h3 className="text-sm font-semibold">{title}</h3>
-      <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">{body}</p>
-    </div>
+    <StaggerItem>
+      <SpotlightCard className="surface card-lift h-full rounded-2xl p-5">
+        <div className="mb-3 inline-flex size-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
+          {icon}
+        </div>
+        <h3 className="text-sm font-semibold">{title}</h3>
+        <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">{body}</p>
+      </SpotlightCard>
+    </StaggerItem>
   );
 }
 
@@ -486,43 +508,47 @@ function AnimatedStat({
   // show the count animating up to `to`.
   const showRange = from > 0 && from < to;
   return (
-    <div className="glass-panel card-lift anim-fade-up group relative flex flex-col gap-3 overflow-hidden rounded-2xl p-7">
-      <div className="absolute inset-x-0 -top-1 h-1 bg-gradient-to-r from-primary via-brand to-brand-bright opacity-0 transition group-hover:opacity-100" />
-      <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-        <span className="grid size-7 place-items-center rounded-lg bg-gradient-to-br from-primary to-brand text-primary-foreground shadow-sm">
-          {icon}
-        </span>
-        {label}
-      </div>
-      <p className="bg-gradient-to-br from-primary to-brand bg-clip-text text-4xl font-bold tracking-tight tabular-nums text-transparent sm:text-5xl">
-        {showRange ? (
-          <>
-            <CountUp value={from} duration={900} />
-            <span className="opacity-70">–</span>
-            <CountUp value={to} duration={1100} />
-            {suffix}
-          </>
-        ) : (
-          <>
-            {prefix}
-            <CountUp value={to} duration={1200} />
-            {suffix}
-          </>
-        )}
-      </p>
-      <p className="text-sm leading-relaxed text-muted-foreground">{sub}</p>
-    </div>
+    <StaggerItem>
+      <SpotlightCard className="surface card-lift group relative flex h-full flex-col gap-3 overflow-hidden rounded-3xl p-7">
+        <div className="absolute inset-x-0 -top-px h-px bg-gradient-to-r from-transparent via-brand to-transparent opacity-0 transition group-hover:opacity-100" />
+        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <span className="grid size-8 place-items-center rounded-xl bg-gradient-to-br from-primary to-brand text-primary-foreground shadow-sm">
+            {icon}
+          </span>
+          {label}
+        </div>
+        <p className="bg-gradient-to-br from-primary to-brand bg-clip-text text-4xl font-bold tracking-tight tabular-nums text-transparent sm:text-5xl">
+          {showRange ? (
+            <>
+              <CountUp value={from} duration={900} />
+              <span className="opacity-70">–</span>
+              <CountUp value={to} duration={1100} />
+              {suffix}
+            </>
+          ) : (
+            <>
+              {prefix}
+              <CountUp value={to} duration={1200} />
+              {suffix}
+            </>
+          )}
+        </p>
+        <p className="text-sm leading-relaxed text-muted-foreground">{sub}</p>
+      </SpotlightCard>
+    </StaggerItem>
   );
 }
 
 function Feature({ icon, title, body }: { icon: React.ReactNode; title: string; body: string }) {
   return (
-    <div className="glass-panel card-lift group anim-fade-up rounded-xl p-6">
-      <div className="mb-4 inline-flex size-11 items-center justify-center rounded-lg bg-primary/10 text-primary transition-transform duration-300 group-hover:scale-110">
-        {icon}
-      </div>
-      <h3 className="text-base font-semibold">{title}</h3>
-      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{body}</p>
-    </div>
+    <StaggerItem>
+      <SpotlightCard className="surface card-lift group h-full rounded-2xl p-6">
+        <div className="mb-4 inline-flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary transition-transform duration-300 group-hover:scale-110">
+          {icon}
+        </div>
+        <h3 className="text-base font-semibold">{title}</h3>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{body}</p>
+      </SpotlightCard>
+    </StaggerItem>
   );
 }

@@ -4,7 +4,9 @@ function Skeleton({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="skeleton"
-      className={cn("animate-pulse rounded-md bg-accent", className)}
+      // `.skeleton` is a brand-tinted shimmer (see globals.css); falls back
+      // to a calm pulse for reduced-motion users via the media query there.
+      className={cn("skeleton", className)}
       {...props}
     />
   )

@@ -13,6 +13,7 @@ import {
   Users,
 } from "lucide-react";
 
+import { Reveal } from "@/components/motion/primitives";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
@@ -92,8 +93,8 @@ export function BranchStatusCard({ branchId }: { branchId: string | number }) {
 
   if (loading) {
     return (
-      <Card className="anim-fade-up">
-        <CardContent className="flex items-center gap-2 p-5 text-sm text-muted-foreground">
+      <Card className="surface anim-fade-up rounded-2xl">
+        <CardContent className="flex items-center gap-2 p-6 text-sm text-muted-foreground">
           <Loader2 className="size-4 animate-spin" /> Loading branch status…
         </CardContent>
       </Card>
@@ -102,29 +103,30 @@ export function BranchStatusCard({ branchId }: { branchId: string | number }) {
 
   const summaryBadge = why ? (
     why.summary.overall === "blocked" ? (
-      <Badge variant="outline" className="border-rose-500/40 text-rose-700 dark:text-rose-300">
+      <Badge variant="outline" className="rounded-full border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300">
         {why.summary.blockers} blocker{why.summary.blockers === 1 ? "" : "s"}
       </Badge>
     ) : why.summary.overall === "ready_to_simulate" ? (
-      <Badge variant="outline" className="border-amber-500/40 text-amber-700 dark:text-amber-300">
+      <Badge variant="outline" className="rounded-full border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300">
         {why.summary.warnings} warning{why.summary.warnings === 1 ? "" : "s"}
       </Badge>
     ) : (
-      <Badge variant="outline" className="border-emerald-500/40 text-emerald-700 dark:text-emerald-300">
+      <Badge variant="outline" className="rounded-full border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
         All systems go
       </Badge>
     )
   ) : null;
 
   return (
-    <Card className="anim-fade-up">
+    <Reveal direction="up">
+      <Card className="surface card-lift rounded-2xl">
       <CardHeader className="flex flex-col gap-1 pb-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-2.5">
-          <span className="grid size-9 place-items-center rounded-md bg-primary/10 text-primary">
+          <span className="grid size-10 place-items-center rounded-xl bg-gradient-to-br from-primary to-brand text-white shadow-md shadow-primary/25 ring-1 ring-black/5">
             <Sparkles className="size-4" />
           </span>
           <div>
-            <CardTitle className="text-base font-semibold">Branch readiness</CardTitle>
+            <CardTitle className="text-base font-semibold tracking-tight">Branch readiness</CardTitle>
             <p className="text-[11px] text-muted-foreground">Send mode, diagnostic, and audience pool</p>
           </div>
         </div>
@@ -132,13 +134,13 @@ export function BranchStatusCard({ branchId }: { branchId: string | number }) {
       </CardHeader>
       <CardContent className="space-y-4">
         {/* Send mode */}
-        <div className="flex items-start gap-3 rounded-md border border-border/70 bg-background p-3">
+        <div className="flex items-start gap-3 rounded-xl border border-border/70 bg-card/70 p-4">
           {config?.send_enabled ? (
-            <span className="grid size-9 shrink-0 place-items-center rounded-md bg-rose-500/15 text-rose-600 dark:text-rose-400">
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-400">
               <ShieldAlert className="size-4" />
             </span>
           ) : (
-            <span className="grid size-9 shrink-0 place-items-center rounded-md bg-fuchsia-500/15 text-fuchsia-600 dark:text-fuchsia-400">
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-fuchsia-500/15 text-fuchsia-600 dark:text-fuchsia-400">
               <ShieldCheck className="size-4" />
             </span>
           )}
@@ -220,7 +222,8 @@ export function BranchStatusCard({ branchId }: { branchId: string | number }) {
           to change send mode, voucher validity, or fatigue cap.
         </p>
       </CardContent>
-    </Card>
+      </Card>
+    </Reveal>
   );
 }
 
@@ -234,7 +237,7 @@ function AudienceBars({ health }: { health: AudienceHealth }) {
   ];
   return (
     <>
-      <div className="flex h-2.5 overflow-hidden rounded-sm border border-border/70 bg-background">
+      <div className="flex h-2.5 overflow-hidden rounded-full border border-border/70 bg-background">
         {items.map((i) => (
           <div
             key={i.label}
@@ -273,7 +276,7 @@ function CheckRow({ check }: { check: WhyCheck }) {
         ? "text-amber-600 dark:text-amber-400"
         : "text-rose-600 dark:text-rose-400";
   return (
-    <div className={`rounded-md border px-3 py-2 ${colorCls}`}>
+    <div className={`rounded-xl border px-3 py-2.5 ${colorCls}`}>
       <div className="flex items-start gap-2">
         <Icon className={`mt-0.5 size-3.5 shrink-0 ${iconCls}`} />
         <div className="min-w-0 flex-1">

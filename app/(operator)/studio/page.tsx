@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, BarChart3, Building2, Megaphone, PlusCircle, Users } from "lucide-react";
+import { ArrowRight, Building2, Megaphone, PlusCircle } from "lucide-react";
 
 import { PageHeader } from "@/components/app/page-header";
 import { BranchStatusCard } from "@/components/campaigns/branch-status-card";
@@ -12,6 +12,7 @@ import { PerformanceHero } from "@/components/campaigns/performance-hero";
 import { CampaignsRefreshButton } from "@/components/campaigns/refresh-button";
 import { StatusPill } from "@/components/campaigns/status-pill";
 import { TodayPlanCard } from "@/components/campaigns/today-plan-card";
+import { StudioOverview } from "@/components/campaigns/studio-overview";
 import { Button } from "@/components/ui/button";
 import {
   InvestorCard,
@@ -19,7 +20,6 @@ import {
   InvestorCardHeader,
   InvestorCardTitle,
 } from "@/components/ui/investor-card";
-import { MetricTile } from "@/components/ui/metric-tile";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requireRole } from "@/lib/auth/session";
 import {
@@ -89,6 +89,19 @@ export default async function StudioCampaignsPage() {
       </div>
 
       <div className="mt-6">
+        <StudioOverview
+          data={{
+            userName: (user.name || user.email)
+              .split(/[\s@]/)[0]
+              .replace(/^./, (c) => c.toUpperCase()),
+            watching: workspace.metrics.activeRestaurants || workspace.branches.length || 1,
+            pendingCount: pending.total,
+            metrics: workspace.metrics,
+          }}
+        />
+      </div>
+
+      <div className="mt-6">
         <HowMiaWorksStrip branchId={user.branchId} />
       </div>
 
@@ -133,35 +146,7 @@ export default async function StudioCampaignsPage() {
         </div>
       )}
 
-      <div className="anim-fade-up delay-100 mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <MetricTile
-          label="Total campaigns"
-          value={workspace.metrics.totalCampaigns}
-          icon={<Megaphone className="size-4" />}
-          tone="primary"
-          highlight
-        />
-        <MetricTile
-          label="Ready for review"
-          value={workspace.metrics.readyForReview}
-          icon={<Building2 className="size-4" />}
-          tone="warn"
-        />
-        <MetricTile
-          label="Audience analyzed"
-          value={workspace.metrics.audienceAnalyzed}
-          icon={<Users className="size-4" />}
-          tone="info"
-        />
-        <MetricTile
-          label="Active restaurants"
-          value={workspace.metrics.activeRestaurants}
-          icon={<BarChart3 className="size-4" />}
-          tone="good"
-        />
-      </div>
-
-      <InvestorCard accent className="anim-fade-up delay-200 mt-6">
+      <InvestorCard accent id="ready" className="anim-fade-up delay-200 mt-6">
         <InvestorCardHeader>
           <div className="flex items-center gap-3">
             <span className="grid size-9 place-items-center rounded-xl bg-primary/10 text-primary shadow-sm ring-1 ring-primary/15">

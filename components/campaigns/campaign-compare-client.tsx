@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import {
+  AlertTriangle,
   ArrowDown,
   ArrowUp,
   GitCompare,
@@ -10,10 +11,12 @@ import {
   MousePointerClick,
   ShoppingBag,
   Sparkles,
+  Trophy,
   Users,
   Wallet,
 } from "lucide-react";
 
+import { Reveal, SpotlightCard, Stagger, StaggerItem } from "@/components/motion/primitives";
 import { Badge } from "@/components/ui/badge";
 import {
   InvestorCard,
@@ -125,10 +128,16 @@ export function CampaignCompareClient({
 
   if (sorted.length < 2) {
     return (
-      <InvestorCard>
-        <InvestorCardContent className="py-12 text-center text-sm text-muted-foreground">
-          You need at least 2 campaigns to compare. Generate one or two more from the
-          <span className="px-1 font-mono">Create campaign</span> page and they&apos;ll show up here.
+      <InvestorCard className="surface">
+        <InvestorCardContent className="grid place-items-center gap-3 py-14 text-center">
+          <span className="grid size-12 place-items-center rounded-2xl bg-primary/10 text-primary">
+            <GitCompare className="size-5" />
+          </span>
+          <p className="max-w-sm text-sm leading-relaxed text-muted-foreground">
+            You need at least 2 campaigns to compare. Generate one or two more from the{" "}
+            <span className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-xs">Create campaign</span>{" "}
+            page and they&apos;ll show up here.
+          </p>
         </InvestorCardContent>
       </InvestorCard>
     );
@@ -136,57 +145,74 @@ export function CampaignCompareClient({
 
   return (
     <div className="space-y-6">
-      <InvestorCard>
-        <InvestorCardHeader className="flex flex-col gap-3 border-b border-border/60 pb-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <InvestorCardTitle className="flex items-center gap-2 text-base font-semibold">
-              <GitCompare className="size-4 text-primary" />
-              Compare two campaigns
-            </InvestorCardTitle>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Pick any two campaigns to see audience overlap, ROI delta, and click + order rates side-by-side.
-            </p>
+      <Reveal direction="up">
+        <SpotlightCard className="surface relative overflow-hidden rounded-2xl border border-border/50">
+          <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden opacity-50">
+            <div className="aurora-field" />
           </div>
-          <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center">
-            <CampaignPicker
-              label="Campaign A"
-              value={aId}
-              onChange={setAId}
-              campaigns={sorted}
-              branchTimezone={branchTimezone}
-            />
-            <span className="text-xs text-muted-foreground">vs</span>
-            <CampaignPicker
-              label="Campaign B"
-              value={bId}
-              onChange={setBId}
-              campaigns={sorted.filter((c) => c.id !== aId)}
-              branchTimezone={branchTimezone}
-            />
+          <div className="flex flex-col gap-4 p-6 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-primary/80">
+                A/B comparison
+              </p>
+              <h2 className="mt-1.5 flex items-center gap-2 text-lg font-semibold tracking-tight">
+                <span className="grid size-7 place-items-center rounded-lg bg-gradient-to-br from-primary to-brand text-white shadow-sm shadow-primary/25">
+                  <GitCompare className="size-4" />
+                </span>
+                Compare two campaigns
+              </h2>
+              <p className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
+                Pick any two campaigns to see audience overlap, ROI delta, and click + order rates side-by-side.
+              </p>
+            </div>
+            <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center">
+              <CampaignPicker
+                label="Campaign A"
+                value={aId}
+                onChange={setAId}
+                campaigns={sorted}
+                branchTimezone={branchTimezone}
+              />
+              <span className="grid size-7 shrink-0 place-items-center self-center rounded-full border border-border/60 bg-muted/40 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                vs
+              </span>
+              <CampaignPicker
+                label="Campaign B"
+                value={bId}
+                onChange={setBId}
+                campaigns={sorted.filter((c) => c.id !== aId)}
+                branchTimezone={branchTimezone}
+              />
+            </div>
           </div>
-        </InvestorCardHeader>
-      </InvestorCard>
+        </SpotlightCard>
+      </Reveal>
 
       {loading && (
-        <InvestorCard>
-          <InvestorCardContent className="flex items-center gap-2 p-5 text-sm text-muted-foreground">
-            <Loader2 className="size-4 animate-spin" />
-            Computing the diff…
+        <InvestorCard className="surface">
+          <InvestorCardContent className="flex items-center gap-3 p-6 text-sm text-muted-foreground">
+            <span className="grid size-8 place-items-center rounded-lg bg-primary/10 text-primary">
+              <Loader2 className="size-4 animate-spin" />
+            </span>
+            <span>Computing the diff between both campaigns…</span>
           </InvestorCardContent>
         </InvestorCard>
       )}
 
       {error && (
-        <InvestorCard>
-          <InvestorCardContent className="p-5 text-sm text-destructive">
-            Compare failed: {error}
+        <InvestorCard className="surface border-destructive/30">
+          <InvestorCardContent className="flex items-center gap-3 p-6 text-sm text-destructive">
+            <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-destructive/10">
+              <AlertTriangle className="size-4" />
+            </span>
+            <span>Compare failed: {error}</span>
           </InvestorCardContent>
         </InvestorCard>
       )}
 
       {!loading && !error && data && (
         <>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Stagger className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" gap={0.07}>
             <DeltaTile
               icon={<Users className="size-4" />}
               label="Audience size"
@@ -223,41 +249,49 @@ export function CampaignCompareClient({
               delta={data.delta.revenue}
               format={formatMoney}
             />
-          </div>
+          </Stagger>
 
-          <InvestorCard className="overflow-hidden">
-            <InvestorCardHeader className="border-b border-border/60 pb-3">
-              <InvestorCardTitle className="flex items-center gap-2 text-sm font-semibold">
-                <Sparkles className="size-4 text-primary" />
-                Audience overlap
-              </InvestorCardTitle>
-            </InvestorCardHeader>
-            <InvestorCardContent className="grid gap-3 p-4 sm:grid-cols-3">
-              <OverlapTile
-                label="In both campaigns"
-                count={data.overlap.count}
-                tone="amber"
-                hint="Customers MIA targeted twice. Watch for fatigue."
-              />
-              <OverlapTile
-                label="Only Campaign A"
-                count={data.overlap.only_a_count}
-                tone="sky"
-                hint="Targeted by A but not B."
-              />
-              <OverlapTile
-                label="Only Campaign B"
-                count={data.overlap.only_b_count}
-                tone="emerald"
-                hint="Targeted by B but not A."
-              />
-            </InvestorCardContent>
-          </InvestorCard>
+          <Reveal direction="up">
+            <InvestorCard className="surface overflow-hidden">
+              <InvestorCardHeader className="border-b border-border/60 pb-3">
+                <InvestorCardTitle className="flex items-center gap-2 text-sm font-semibold">
+                  <span className="grid size-7 place-items-center rounded-lg bg-primary/10 text-primary">
+                    <Sparkles className="size-4" />
+                  </span>
+                  Audience overlap
+                </InvestorCardTitle>
+              </InvestorCardHeader>
+              <InvestorCardContent className="grid gap-4 p-5 sm:grid-cols-3">
+                <OverlapTile
+                  label="In both campaigns"
+                  count={data.overlap.count}
+                  tone="amber"
+                  hint="Customers MIA targeted twice. Watch for fatigue."
+                />
+                <OverlapTile
+                  label="Only Campaign A"
+                  count={data.overlap.only_a_count}
+                  tone="sky"
+                  hint="Targeted by A but not B."
+                />
+                <OverlapTile
+                  label="Only Campaign B"
+                  count={data.overlap.only_b_count}
+                  tone="emerald"
+                  hint="Targeted by B but not A."
+                />
+              </InvestorCardContent>
+            </InvestorCard>
+          </Reveal>
 
-          <div className="grid gap-4 lg:grid-cols-2">
-            <DecisionCard summary={data.a} label="Campaign A" branchTimezone={branchTimezone} />
-            <DecisionCard summary={data.b} label="Campaign B" branchTimezone={branchTimezone} />
-          </div>
+          <Stagger className="grid gap-4 lg:grid-cols-2" gap={0.1}>
+            <StaggerItem className="h-full">
+              <DecisionCard summary={data.a} label="Campaign A" branchTimezone={branchTimezone} />
+            </StaggerItem>
+            <StaggerItem className="h-full">
+              <DecisionCard summary={data.b} label="Campaign B" branchTimezone={branchTimezone} />
+            </StaggerItem>
+          </Stagger>
         </>
       )}
     </div>
@@ -325,37 +359,52 @@ function DeltaTile({
     rose: "border-rose-500/30 bg-rose-500/[0.06] text-rose-700 dark:text-rose-400",
     slate: "border-border bg-muted/40 text-muted-foreground",
   };
+  // delta = B − A: a positive delta means B is ahead on this metric.
+  const aWins = negative;
+  const bWins = positive;
+  const isCurrency = format(0).startsWith("$");
+  const winnerSide =
+    "relative rounded-xl border border-emerald-500/30 bg-emerald-500/[0.07] p-2.5 ring-1 ring-emerald-500/20";
+  const loserSide = "rounded-xl border border-transparent p-2.5";
   return (
-    <InvestorCard hover className="overflow-hidden">
-      <InvestorCardContent className="space-y-3 p-4">
-        <div className="flex items-center justify-between text-xs">
-          <span className="inline-flex items-center gap-1.5 font-medium uppercase tracking-wider text-muted-foreground">
-            <span className="grid size-6 place-items-center rounded-md bg-primary/10 text-primary">{icon}</span>
-            {label}
-          </span>
-          <Badge variant="outline" className={`gap-1 text-[10px] ${toneClass[tone]}`}>
-            {positive ? <ArrowUp className="size-3" /> : negative ? <ArrowDown className="size-3" /> : <Minus className="size-3" />}
-            {format(Math.abs(delta))}
-          </Badge>
-        </div>
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <p className="text-[10px] uppercase tracking-wider text-muted-foreground">A</p>
-            <p className="text-xl font-bold tabular-nums">
-              <CountUp value={a} format={format(0).startsWith("$") ? "currency" : undefined} />
-            </p>
-            {subA && <p className="mt-0.5 text-[10px] text-muted-foreground">{subA}</p>}
+    <StaggerItem className="h-full">
+      <SpotlightCard className="surface card-lift h-full overflow-hidden rounded-2xl">
+        <div className="space-y-3 p-4">
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span className="inline-flex items-center gap-1.5 font-medium uppercase tracking-wider text-muted-foreground">
+              <span className="grid size-6 place-items-center rounded-md bg-primary/10 text-primary">{icon}</span>
+              {label}
+            </span>
+            <Badge variant="outline" className={`gap-1 text-[10px] ${toneClass[tone]}`}>
+              {positive ? <ArrowUp className="size-3" /> : negative ? <ArrowDown className="size-3" /> : <Minus className="size-3" />}
+              {format(Math.abs(delta))}
+            </Badge>
           </div>
-          <div>
-            <p className="text-[10px] uppercase tracking-wider text-muted-foreground">B</p>
-            <p className="text-xl font-bold tabular-nums">
-              <CountUp value={b} format={format(0).startsWith("$") ? "currency" : undefined} />
-            </p>
-            {subB && <p className="mt-0.5 text-[10px] text-muted-foreground">{subB}</p>}
+          <div className="grid grid-cols-2 gap-2">
+            <div className={aWins ? winnerSide : loserSide}>
+              <p className="flex items-center gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+                A
+                {aWins && <Trophy className="size-3 text-emerald-600 dark:text-emerald-400" />}
+              </p>
+              <p className={`text-xl font-bold tabular-nums ${aWins ? "text-emerald-700 dark:text-emerald-300" : ""}`}>
+                <CountUp value={a} format={isCurrency ? "currency" : undefined} />
+              </p>
+              {subA && <p className="mt-0.5 text-[10px] text-muted-foreground">{subA}</p>}
+            </div>
+            <div className={bWins ? winnerSide : loserSide}>
+              <p className="flex items-center gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+                B
+                {bWins && <Trophy className="size-3 text-emerald-600 dark:text-emerald-400" />}
+              </p>
+              <p className={`text-xl font-bold tabular-nums ${bWins ? "text-emerald-700 dark:text-emerald-300" : ""}`}>
+                <CountUp value={b} format={isCurrency ? "currency" : undefined} />
+              </p>
+              {subB && <p className="mt-0.5 text-[10px] text-muted-foreground">{subB}</p>}
+            </div>
           </div>
         </div>
-      </InvestorCardContent>
-    </InvestorCard>
+      </SpotlightCard>
+    </StaggerItem>
   );
 }
 
@@ -371,14 +420,22 @@ function OverlapTile({
   hint: string;
 }) {
   const toneClass: Record<string, string> = {
-    amber: "border-amber-500/30 bg-amber-500/[0.05]",
-    sky: "border-sky-500/30 bg-sky-500/[0.05]",
-    emerald: "border-emerald-500/30 bg-emerald-500/[0.05]",
+    amber: "border-amber-500/30 bg-amber-500/[0.05] text-amber-700 dark:text-amber-300",
+    sky: "border-sky-500/30 bg-sky-500/[0.05] text-sky-700 dark:text-sky-300",
+    emerald: "border-emerald-500/30 bg-emerald-500/[0.05] text-emerald-700 dark:text-emerald-300",
+  };
+  const dotClass: Record<string, string> = {
+    amber: "bg-amber-500",
+    sky: "bg-sky-500",
+    emerald: "bg-emerald-500",
   };
   return (
-    <div className={`rounded-xl border p-4 ${toneClass[tone]}`}>
-      <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{label}</p>
-      <p className="mt-1 text-3xl font-bold tabular-nums">
+    <div className={`card-lift rounded-2xl border p-5 ${toneClass[tone]}`}>
+      <p className="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+        <span className={`size-1.5 rounded-full ${dotClass[tone]}`} />
+        {label}
+      </p>
+      <p className="mt-1.5 text-3xl font-bold tabular-nums text-foreground">
         <CountUp value={count} />
       </p>
       <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
@@ -396,10 +453,15 @@ function DecisionCard({
   branchTimezone: string;
 }) {
   return (
-    <InvestorCard>
+    <InvestorCard className="surface h-full">
       <InvestorCardHeader className="border-b border-border/60 pb-3">
         <InvestorCardTitle className="flex items-center justify-between gap-2 text-sm font-semibold">
-          <span>{label}</span>
+          <span className="inline-flex items-center gap-2">
+            <span className="grid size-6 place-items-center rounded-md bg-primary/10 text-[10px] font-bold text-primary">
+              {label.endsWith("B") ? "B" : "A"}
+            </span>
+            {label}
+          </span>
           <Badge variant="outline" className="font-mono text-[10px]">{summary.decision_id.slice(0, 16)}…</Badge>
         </InvestorCardTitle>
       </InvestorCardHeader>
