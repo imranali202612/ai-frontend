@@ -48,8 +48,11 @@ export function FiveAgentsStrip() {
 
   return (
     <section className="relative overflow-hidden border-y border-border/60 py-20 sm:py-24">
-      <div className="pointer-events-none absolute inset-0 -z-10 bg-mesh-chiron opacity-40 dark:opacity-100" />
-      <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+      {/* Light mode: clean surface with a faint aurora so the heading + teal
+          accent stay crisp. Dark mode: the rich pine mesh. */}
+      <div className="pointer-events-none absolute inset-0 -z-10 hidden bg-mesh-chiron dark:block" />
+      <div className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-b from-background via-muted/20 to-background dark:hidden" />
+      <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden opacity-55">
         <div className="aurora-field" />
       </div>
 

@@ -117,21 +117,23 @@ export function SideNav({ user }: { user: SessionUser }) {
                       href={item.href}
                       title={collapsed ? item.label : undefined}
                       className={cn(
-                        "studio-nav-item group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-all duration-200",
+                        "studio-nav-item group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] transition-all duration-200",
                         collapsed && "justify-center px-0",
-                        active ? "studio-nav-item-active" : "text-foreground/70 hover:text-foreground",
+                        active
+                          ? "studio-nav-item-active font-semibold"
+                          : "font-medium text-foreground/70 hover:bg-muted/70 hover:text-foreground",
                       )}
                     >
                       {active && !collapsed && (
                         <motion.span
                           layoutId="studio-nav-indicator"
-                          className="absolute inset-y-1.5 left-0 w-[3px] rounded-full bg-primary"
+                          className="absolute inset-y-1.5 left-0 w-[3px] rounded-full bg-gradient-to-b from-brand-bright to-primary shadow-[0_0_10px] shadow-brand/40"
                           transition={{ type: "spring", stiffness: 380, damping: 32 }}
                         />
                       )}
                       <item.icon
                         className={cn(
-                          "size-[18px] shrink-0 stroke-[1.6]",
+                          "size-[18px] shrink-0 stroke-[1.6] transition-transform duration-200 group-hover:scale-110",
                           active ? "text-primary" : "text-muted-foreground group-hover:text-foreground/80",
                         )}
                       />

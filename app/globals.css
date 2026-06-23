@@ -693,13 +693,24 @@
 .gradient-text-brand {
   background-image: linear-gradient(
     100deg,
-    oklch(0.709 0.118 180.7) 0%,
-    oklch(0.615 0.106 182.6) 45%,
-    oklch(0.46 0.075 195) 100%
+    oklch(0.66 0.12 183) 0%,
+    oklch(0.585 0.11 185) 45%,
+    oklch(0.46 0.085 195) 100%
   );
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+}
+
+/* On dark surfaces the deep end of the ramp disappears — brighten it so
+   brand-accented words stay legible everywhere gradient-text-brand is used. */
+.dark .gradient-text-brand {
+  background-image: linear-gradient(
+    100deg,
+    oklch(0.86 0.1 178) 0%,
+    oklch(0.78 0.12 181) 50%,
+    oklch(0.7 0.12 184) 100%
+  );
 }
 
 /* Brighter emerald ramp for dark surfaces (auth/marketing heroes). */

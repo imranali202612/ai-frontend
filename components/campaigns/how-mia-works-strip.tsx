@@ -18,7 +18,6 @@ import {
   Radar,
   RefreshCw,
   ShieldCheck,
-  Sparkles,
   Sun,
   TrendingDown,
   Users,
@@ -132,7 +131,7 @@ export function HowMiaWorksStrip({ branchId }: { branchId?: number | string | nu
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="grid size-10 place-items-center rounded-xl bg-gradient-to-br from-primary to-brand text-white shadow-md shadow-primary/25 ring-1 ring-black/5">
-              <Sparkles className="size-4" />
+              <Radar className="size-4" />
             </div>
             <div>
               <p className="text-sm font-semibold tracking-tight">What MIA is watching for you</p>

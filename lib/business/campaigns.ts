@@ -153,14 +153,30 @@ export async function getOperatorWorkspace(branchId?: string | null): Promise<Bu
     .filter((c) => (branchId ? String(c.branchId) === String(branchId) : true))
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
+  const isReady = (c: BusinessCampaign) =>
+    c.status === "ready_for_review" || c.status === "approved_test";
+
   const readyForReview = campaigns.filter((c) => c.status === "ready_for_review").length;
-  const audienceAnalyzed = campaigns
-    .filter((c) => c.status === "ready_for_review" || c.status === "approved_test")
-    .reduce((sum, c) => sum + c.audienceSize, 0);
+
+  // "Audience analyzed" must count DISTINCT customers, not the running sum of
+  // every campaign's audience. Each campaign re-analyzes the same branch
+  // customer base, so summing audienceSize double-counts the same people
+  // (7 -> 14 -> 21 ... as campaigns pile up). Campaign objects expose only an
+  // audience COUNT (not customer IDs), so we approximate the distinct audience
+  // as the largest single-campaign audience PER BRANCH, summed across branches.
+  const maxAudienceByBranch = new Map<BusinessCampaign["branchId"], number>();
+  for (const c of campaigns) {
+    if (!isReady(c)) continue;
+    const current = maxAudienceByBranch.get(c.branchId) ?? 0;
+    if (c.audienceSize > current) maxAudienceByBranch.set(c.branchId, c.audienceSize);
+  }
+  const audienceAnalyzed = Array.from(maxAudienceByBranch.values()).reduce(
+    (sum, n) => sum + n,
+    0,
+  );
+
   const activeRestaurants = new Set(
-    campaigns
-      .filter((c) => c.status === "ready_for_review" || c.status === "approved_test")
-      .map((c) => c.branchId),
+    campaigns.filter(isReady).map((c) => c.branchId),
   ).size;
 
   return {

@@ -30,6 +30,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { fetchWithTimeout } from "@/lib/utils/fetch";
 
 interface AudienceCustomer {
   customer_id: string;
@@ -94,6 +95,7 @@ function humanTrigger(t?: string): string {
 export function AudiencePageClient({ branchId }: { branchId: string }) {
   const [data, setData] = useState<{ customers: AudienceCustomer[]; total_customers: number; do_not_contact_count: number; lookback_days: number } | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [sortKey, setSortKey] = useState<"recency" | "monetary" | "frequency" | "last_contact">("recency");
@@ -103,12 +105,21 @@ export function AudiencePageClient({ branchId }: { branchId: string }) {
   // Fetch the audience once on mount + after every DNC mutation.
   function reload() {
     setLoading(true);
-    fetch(`/api/proxy/branches/${encodeURIComponent(branchId)}/audience?lookback_days=30`, {
-      cache: "no-store",
-    })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((j) => setData(j || null))
-      .catch(() => setData(null))
+    setError(false);
+    fetchWithTimeout(
+      `/api/proxy/branches/${encodeURIComponent(branchId)}/audience?lookback_days=30`,
+      { cache: "no-store" },
+      12000,
+    )
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((j) => {
+        setData(j || null);
+        setError(false);
+      })
+      .catch(() => {
+        setData(null);
+        setError(true);
+      })
       .finally(() => setLoading(false));
   }
 
@@ -226,6 +237,20 @@ export function AudiencePageClient({ branchId }: { branchId: string }) {
 
   return (
     <div className="space-y-6">
+      {error && !loading && (
+        <div className="surface anim-fade-up flex flex-col items-center gap-3 rounded-2xl border border-amber-500/30 p-8 text-center">
+          <Users className="size-7 text-amber-500" />
+          <div>
+            <p className="font-semibold">Couldn&apos;t load your customers</p>
+            <p className="mt-0.5 text-sm text-muted-foreground">
+              The request timed out — the customer database didn&apos;t respond in time. Check your connection and try again.
+            </p>
+          </div>
+          <Button variant="outline" size="sm" onClick={reload}>
+            Retry
+          </Button>
+        </div>
+      )}
       {/* KPI strip */}
       <Stagger className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6" gap={0.07}>
         <KpiTile icon={<Users className="size-4" />} label="Customers" value={totals.total} accent="primary" />

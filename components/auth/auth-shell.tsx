@@ -36,18 +36,20 @@ export function AuthShell({ title, subtitle, footer, children }: AuthShellProps)
       <div className="relative flex flex-col overflow-hidden px-6 py-8 sm:px-10 lg:px-14">
         <div className="pointer-events-none absolute inset-0 -z-10 bg-mesh-chiron-light dark:bg-mesh-chiron" />
         <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-          <div className="aurora-field opacity-40" />
+          <div className="aurora-field opacity-70" />
         </div>
+        <div className="pointer-events-none absolute inset-0 -z-10 bg-grid opacity-40" />
 
         <div className="relative flex items-center justify-between">
           <Brand href="/" heightClass="h-8" />
         </div>
 
         <div className="relative flex flex-1 items-center py-10">
-          <Reveal direction="up" className="mx-auto w-full max-w-[23rem]">
+          <Reveal direction="up" className="relative mx-auto w-full max-w-[23rem]">
+            <div className="pointer-events-none absolute -inset-6 -z-10 rounded-[2.5rem] bg-[radial-gradient(60%_55%_at_50%_40%,var(--halo-brand),transparent_70%)] blur-2xl" />
             <InvestorCard
               accent
-              className="surface shadow-xl shadow-primary/[0.08]"
+              className="gradient-border surface shadow-2xl shadow-primary/10"
             >
               <InvestorCardContent className="p-7">
                 <div className="page-header-accent space-y-2">
@@ -86,13 +88,26 @@ export function AuthShell({ title, subtitle, footer, children }: AuthShellProps)
         </div>
       </div>
 
-      {/* RIGHT — Chiron mesh hero (investor story) */}
+      {/* RIGHT — premium dark hero (investor story) */}
       <aside className="relative hidden overflow-hidden lg:block">
-        <div className="pointer-events-none absolute inset-0 bg-mesh-chiron" />
+        {/* Deep ink base (not flat green) + two vibrant brand glows for depth,
+            a drifting aurora, and a faint grid. */}
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{ background: "linear-gradient(165deg, #0c2a31 0%, #07191f 55%, #050f14 100%)" }}
+        />
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{ background: "radial-gradient(58% 48% at 16% 8%, oklch(0.62 0.13 172 / 0.32), transparent 60%)" }}
+        />
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{ background: "radial-gradient(55% 50% at 92% 92%, oklch(0.5 0.11 212 / 0.26), transparent 62%)" }}
+        />
         <div className="pointer-events-none absolute inset-0 overflow-hidden">
-          <div className="aurora-field" />
+          <div className="aurora-field opacity-70" />
         </div>
-        <div className="pointer-events-none absolute inset-0 bg-grid opacity-50" />
+        <div className="pointer-events-none absolute inset-0 bg-grid opacity-25" />
 
         <div className="relative flex h-full flex-col justify-between p-12 text-white">
           <Reveal direction="down" className="flex flex-col gap-2">
@@ -141,8 +156,8 @@ export function AuthShell({ title, subtitle, footer, children }: AuthShellProps)
             {/* Live mini "today's plan" preview — reinforces the product */}
             <Reveal direction="up" delay={0.24} className="max-w-md">
               <MotionFloat>
-                <div className="glass-panel accent-glow overflow-hidden rounded-2xl">
-                  <div className="flex items-center gap-1.5 border-b border-white/10 px-4 py-2.5">
+                <div className="accent-glow relative overflow-hidden rounded-2xl border border-white/10 bg-[#0e2329]/90 shadow-2xl shadow-black/50 ring-1 ring-white/5 backdrop-blur-xl">
+                  <div className="flex items-center gap-1.5 border-b border-white/10 bg-white/[0.03] px-4 py-2.5">
                     <span className="size-2 rounded-full bg-rose-400/70" />
                     <span className="size-2 rounded-full bg-amber-400/70" />
                     <span className="size-2 rounded-full bg-emerald-400/70" />
@@ -194,8 +209,8 @@ export function AuthShell({ title, subtitle, footer, children }: AuthShellProps)
 function Pillar({ icon, title }: { icon: ReactNode; title: string }) {
   return (
     <StaggerItem>
-      <div className="glass-panel flex h-full flex-col items-start gap-2 rounded-xl p-3">
-        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-bright/15 text-brand-bright">
+      <div className="flex h-full flex-col items-start gap-2 rounded-xl border border-white/10 bg-[#0e2329]/70 p-3 transition hover:border-brand-bright/35 hover:bg-[#0e2329]/90">
+        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-bright/15 text-brand-bright ring-1 ring-brand-bright/25">
           {icon}
         </span>
         <p className="text-xs font-semibold leading-snug text-white">{title}</p>

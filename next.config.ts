@@ -33,13 +33,20 @@ const nextConfig: NextConfig = {
     // routes and nothing else gets forwarded (404 for unknown /api/*).
     if (!FASTAPI_LOOPBACK) return [];
 
-    // `afterFiles` semantics: Next.js file-system routes (the
-    // /api/proxy/*, /api/admin/*-proxy/*, /api/auth/* handlers) win
-    // first. Anything left over -- /api/branches, /api/decisions,
-    // /api/track, /api/unsubscribe, /health, /api/whoami, etc. --
-    // falls through to FastAPI on the container loopback.
+    // Forward backend-owned /api/* to FastAPI, but NEVER the Next.js-owned
+    // route handlers (/api/proxy/*, /api/admin/*-proxy, /api/auth/*) — those
+    // attach the Cognito bearer token before calling the backend. A bare
+    // `/api/:path*` rewrite SHADOWS those handlers in this Next version
+    // (Turbopack/dev sends the raw cookie-only request straight to FastAPI,
+    // which then 401s because there's no Authorization header). So we exclude
+    // those prefixes via a negative lookahead and let the file-system routes
+    // handle them. Everything else (/api/branches, /api/decisions,
+    // /api/track, /api/unsubscribe, /api/whoami, …) still falls through.
     return [
-      { source: "/api/:path*", destination: `${FASTAPI_LOOPBACK}/api/:path*` },
+      {
+        source: "/api/:path((?!proxy|admin|auth).*)",
+        destination: `${FASTAPI_LOOPBACK}/api/:path`,
+      },
       { source: "/health", destination: `${FASTAPI_LOOPBACK}/health` },
     ];
   },

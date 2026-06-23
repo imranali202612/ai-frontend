@@ -517,21 +517,17 @@ function AnimatedStat({
           </span>
           {label}
         </div>
-        <p className="bg-gradient-to-br from-primary to-brand bg-clip-text text-4xl font-bold tracking-tight tabular-nums text-transparent sm:text-5xl">
-          {showRange ? (
-            <>
-              <CountUp value={from} duration={900} />
-              <span className="opacity-70">–</span>
-              <CountUp value={to} duration={1100} />
-              {suffix}
-            </>
-          ) : (
-            <>
-              {prefix}
-              <CountUp value={to} duration={1200} />
-              {suffix}
-            </>
+        <p className="flex items-baseline gap-1 text-4xl font-bold tracking-tight tabular-nums sm:text-5xl">
+          {showRange && (
+            <span className="text-base font-semibold text-muted-foreground sm:text-lg">
+              up to
+            </span>
           )}
+          <span className="bg-gradient-to-br from-primary to-brand bg-clip-text text-transparent">
+            {prefix}
+            <CountUp value={to} duration={1200} />
+            {suffix}
+          </span>
         </p>
         <p className="text-sm leading-relaxed text-muted-foreground">{sub}</p>
       </SpotlightCard>

@@ -7,9 +7,9 @@ import {
   ChevronDown,
   HelpCircle,
   Loader2,
+  Gauge,
   ShieldAlert,
   ShieldCheck,
-  Sparkles,
   Users,
 } from "lucide-react";
 
@@ -17,6 +17,7 @@ import { Reveal } from "@/components/motion/primitives";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import { fetchWithTimeout } from "@/lib/utils/fetch";
 
 interface WhyCheck {
   key: string;
@@ -74,10 +75,13 @@ export function BranchStatusCard({ branchId }: { branchId: string | number }) {
     let cancelled = false;
     setLoading(true);
     const bid = encodeURIComponent(String(branchId));
+    // Each call is wrapped with a timeout so a slow/unreachable endpoint
+    // (e.g. the RDS-backed audience-health) aborts and degrades to a graceful
+    // "—" instead of pinning the card on an endless "Loading…" spinner.
     Promise.allSettled([
-      fetch(`/api/proxy/branches/${bid}/why-no-campaigns`).then((r) => (r.ok ? r.json() : null)),
-      fetch(`/api/proxy/branches/${bid}/audience-health`).then((r) => (r.ok ? r.json() : null)),
-      fetch(`/api/proxy/branches/${bid}/send-config`).then((r) => (r.ok ? r.json() : null)),
+      fetchWithTimeout(`/api/proxy/branches/${bid}/why-no-campaigns`, {}, 10000).then((r) => (r.ok ? r.json() : null)),
+      fetchWithTimeout(`/api/proxy/branches/${bid}/audience-health`, {}, 10000).then((r) => (r.ok ? r.json() : null)),
+      fetchWithTimeout(`/api/proxy/branches/${bid}/send-config`, {}, 10000).then((r) => (r.ok ? r.json() : null)),
     ]).then((results) => {
       if (cancelled) return;
       const [w, h, c] = results;
@@ -123,7 +127,7 @@ export function BranchStatusCard({ branchId }: { branchId: string | number }) {
       <CardHeader className="flex flex-col gap-1 pb-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-2.5">
           <span className="grid size-10 place-items-center rounded-xl bg-gradient-to-br from-primary to-brand text-white shadow-md shadow-primary/25 ring-1 ring-black/5">
-            <Sparkles className="size-4" />
+            <Gauge className="size-4" />
           </span>
           <div>
             <CardTitle className="text-base font-semibold tracking-tight">Branch readiness</CardTitle>

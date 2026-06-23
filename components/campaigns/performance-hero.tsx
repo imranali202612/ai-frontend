@@ -91,7 +91,7 @@ export function PerformanceHero({ branchId }: { branchId: string | number }) {
         <CardContent className="flex flex-col items-start gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
             <span className="grid size-10 place-items-center rounded-xl bg-gradient-to-br from-primary to-brand text-primary-foreground shadow-md shadow-primary/25">
-              <Sparkles className="size-5" />
+              <TrendingUp className="size-5" />
             </span>
             <div className="space-y-1">
               <h2 className="text-sm font-semibold">Welcome — your performance dashboard lives here</h2>
@@ -131,7 +131,7 @@ export function PerformanceHero({ branchId }: { branchId: string | number }) {
       <CardContent className="p-5">
         <div className="mb-4 flex items-center gap-2">
           <span className="grid size-8 place-items-center rounded-lg bg-primary/10 text-primary">
-            <Sparkles className="size-4" />
+            <TrendingUp className="size-4" />
           </span>
           <h2 className="text-sm font-semibold">MIA performance · last 30 days</h2>
           <span className="ml-auto rounded-full border border-border/50 bg-background/60 px-2.5 py-0.5 text-xs text-muted-foreground">

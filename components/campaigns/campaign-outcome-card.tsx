@@ -39,6 +39,13 @@ interface FunnelStages {
   coupon_redeemed: number;
   orders_in_window: number;
   revenue_attributed: number;
+  // Added by the funnel endpoint so the card can show HOW revenue matched
+  // (coupon vs referral) and when attribution last ran. Optional so older
+  // payloads still parse.
+  revenue_by_method?: { coupon_id_join: number; referral_code_join: number };
+  orders_by_method?: { coupon_id_join: number; referral_code_join: number };
+  attribution_source?: string;
+  last_attribution_run_at?: string | null;
 }
 
 interface FunnelKpis {
@@ -139,6 +146,9 @@ export function CampaignOutcomeCard({
   const couponCode = funnel?.coupon_code ?? null;
 
   const hasLiveSend = funnel?.dispatch_mode === "live_send";
+  const revByMethod = funnel?.stages.revenue_by_method;
+  const lastRun = funnel?.stages.last_attribution_run_at ?? null;
+  const attrMatch = attributionMatch(orders, hasLiveSend, windowState, revByMethod);
 
   return (
     <Card>
@@ -256,11 +266,29 @@ export function CampaignOutcomeCard({
         {/* Attribution — orders + revenue in validity window */}
         <Separator />
         <div>
-          <p className="mb-2 flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+          <p className="mb-2 flex flex-wrap items-center gap-1.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
             <Sparkles className="size-3.5" />
             Attribution {couponCode ? (
               <Badge variant="outline" className="ml-1 text-[10px]">code <span className="font-mono">{couponCode}</span></Badge>
             ) : null}
+            {attrMatch && (
+              <Badge
+                variant="outline"
+                className={"gap-1 text-[10px] normal-case " + ATTR_TONE[attrMatch.tone]}
+              >
+                {attrMatch.tone === "emerald" ? (
+                  <CheckCircle2 className="size-3" />
+                ) : attrMatch.tone === "amber" ? (
+                  <Clock className="size-3" />
+                ) : null}
+                {attrMatch.label}
+              </Badge>
+            )}
+            {lastRun && timeAgo(lastRun) && (
+              <span className="ml-auto normal-case tracking-normal text-[10px] text-muted-foreground">
+                updated {timeAgo(lastRun)}
+              </span>
+            )}
           </p>
           <div className="grid gap-3 sm:grid-cols-4">
             <Stat
@@ -413,4 +441,45 @@ function formatDuration(min: number): string {
   const h = Math.floor(min / 60);
   const m = min % 60;
   return m === 0 ? `${h}h` : `${h}h ${m}m`;
+}
+
+const ATTR_TONE: Record<"emerald" | "amber" | "muted", string> = {
+  emerald: "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+  amber: "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300",
+  muted: "border-border bg-muted text-muted-foreground",
+};
+
+/**
+ * Human-readable "how did this campaign's revenue match?" so a demo never
+ * shows a silent $0 with no explanation. Mirrors the two backend attribution
+ * methods (coupon_id_join / referral_code_join) plus the 30-min scan latency.
+ */
+function attributionMatch(
+  orders: number,
+  hasLiveSend: boolean,
+  windowState: string,
+  byMethod: { coupon_id_join: number; referral_code_join: number } | undefined,
+): { label: string; tone: "emerald" | "amber" | "muted" } | null {
+  if (orders > 0) {
+    const coupon = byMethod?.coupon_id_join ?? 0;
+    const referral = byMethod?.referral_code_join ?? 0;
+    if (coupon > 0 && referral > 0) return { label: "Matched by coupon + referral", tone: "emerald" };
+    if (referral > 0 && coupon === 0) return { label: "Matched by referral link", tone: "emerald" };
+    return { label: "Matched by coupon code", tone: "emerald" };
+  }
+  if (hasLiveSend && windowState === "open") return { label: "Awaiting next scan", tone: "amber" };
+  if (hasLiveSend && windowState === "closed") return { label: "No orders matched", tone: "muted" };
+  return null;
+}
+
+function timeAgo(iso: string | null): string | null {
+  if (!iso) return null;
+  const t = new Date(iso).getTime();
+  if (Number.isNaN(t)) return null;
+  const mins = Math.max(0, Math.round((Date.now() - t) / 60000));
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins}m ago`;
+  const h = Math.floor(mins / 60);
+  if (h < 24) return `${h}h ago`;
+  return `${Math.floor(h / 24)}d ago`;
 }
