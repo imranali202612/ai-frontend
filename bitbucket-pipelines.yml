@@ -119,6 +119,23 @@ definitions:
           - docker push "$ECR_REPO:latest"
           - echo "Pushed $ECR_REPO:$IMAGE_TAG and :latest"
 
+          # Resolve the App Runner service ARN at runtime. Prefer the
+          # deployment variable if it is set; otherwise derive it from the
+          # service name so the pipeline does not hard-fail when the
+          # APP_RUNNER_SERVICE_ARN deployment variable is missing/empty.
+          - |
+            if [ -z "${APP_RUNNER_SERVICE_ARN:-}" ] || [ "${APP_RUNNER_SERVICE_ARN:-}" = "None" ]; then
+              APP_RUNNER_SERVICE_ARN=$(aws apprunner list-services --region "$AWS_REGION" \
+                --query "ServiceSummaryList[?ServiceName=='mia-frontend-${MIA_ENV}'].ServiceArn | [0]" \
+                --output text)
+            fi
+            export APP_RUNNER_SERVICE_ARN
+            if [ -z "$APP_RUNNER_SERVICE_ARN" ] || [ "$APP_RUNNER_SERVICE_ARN" = "None" ]; then
+              echo "ERROR: could not resolve App Runner service ARN for mia-frontend-${MIA_ENV}. Set the APP_RUNNER_SERVICE_ARN deployment variable or grant apprunner:ListServices."
+              exit 1
+            fi
+            echo "Deploying to App Runner service: $APP_RUNNER_SERVICE_ARN"
+
           # Trigger the App Runner rollout of the freshly-pushed image.
           - >
             DEPLOY_ID=$(
