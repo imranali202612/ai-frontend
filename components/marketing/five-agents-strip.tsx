@@ -47,7 +47,7 @@ export function FiveAgentsStrip() {
   const reduce = useReducedMotion();
 
   return (
-    <section className="relative overflow-hidden border-y border-border/60 py-20 sm:py-24">
+    <section id="agents" className="relative scroll-mt-24 overflow-hidden border-y border-border/60 py-20 sm:py-24">
       {/* Light mode: clean surface with a faint aurora so the heading + teal
           accent stay crisp. Dark mode: the rich pine mesh. */}
       <div className="pointer-events-none absolute inset-0 -z-10 hidden bg-mesh-chiron dark:block" />

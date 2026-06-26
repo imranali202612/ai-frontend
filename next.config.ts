@@ -28,16 +28,13 @@ const nextConfig: NextConfig = {
   // FastAPI on App Runner (mia-test.innowi.com).
   output: "standalone",
 
-  // `next build` runs its own full TypeScript + ESLint passes, which on this
-  // project OOM-kill (exit 137) the memory-constrained CI/Docker builder
-  // during the TypeScript phase. We already run `tsc --noEmit` and ESLint as
-  // their own dedicated pipeline step before the build, so skipping the
-  // in-build re-check is safe and keeps the production build within memory.
+  // `next build` re-runs a full TypeScript check that OOM-kills (exit 137) the
+  // memory-constrained CI/Docker builder during its "Running TypeScript" phase.
+  // We already run `tsc --noEmit` as its own dedicated pipeline step before the
+  // build, so skipping the in-build re-check is safe and keeps the production
+  // build within memory.
   typescript: {
     ignoreBuildErrors: true,
-  },
-  eslint: {
-    ignoreDuringBuilds: true,
   },
 
   async rewrites() {

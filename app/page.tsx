@@ -20,7 +20,7 @@ import {
   Wand2,
 } from "lucide-react";
 
-import { Brand } from "@/components/app/brand";
+import { SiteHeader } from "@/components/marketing/site-header";
 import { ComparisonTable } from "@/components/marketing/comparison-table";
 import { FiveAgentsStrip } from "@/components/marketing/five-agents-strip";
 import { AttributionFunnel } from "@/components/marketing/attribution-funnel";
@@ -50,24 +50,8 @@ const TRUSTED = [
 export default function MarketingHome() {
   return (
     <div className="flex min-h-dvh flex-col">
-      {/* HEADER */}
-      <header className="nav-glass sticky top-0 z-30">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-          <Brand heightClass="h-8" />
-          <div className="flex items-center gap-2">
-            <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
-              <Link href="/login">Sign in</Link>
-            </Button>
-            <Magnetic>
-              <Button asChild size="sm" className="shine">
-                <Link href="/login">
-                  Open Studio <ArrowRight className="ml-1 size-4" />
-                </Link>
-              </Button>
-            </Magnetic>
-          </div>
-        </div>
-      </header>
+      {/* HEADER — scroll-reactive marketing nav */}
+      <SiteHeader />
 
       <main className="flex-1">
         {/* HERO — side-by-side with product preview card */}
@@ -78,7 +62,7 @@ export default function MarketingHome() {
           </div>
           <div className="pointer-events-none absolute inset-0 -z-10 bg-grid opacity-60" />
 
-          <div className="mx-auto grid max-w-6xl gap-12 px-4 py-20 sm:px-6 sm:py-28 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
+          <div className="mx-auto grid max-w-6xl gap-12 px-4 pb-20 pt-28 sm:px-6 sm:pb-28 sm:pt-36 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
             <div>
               <Reveal direction="up">
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-xs font-medium text-primary backdrop-blur-sm">
@@ -250,7 +234,7 @@ export default function MarketingHome() {
         </section>
 
         {/* HOW IT WORKS — reframed around AI + outcomes */}
-        <section id="how" className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-24">
+        <section id="how" className="mx-auto max-w-6xl scroll-mt-24 px-4 py-20 sm:px-6 sm:py-24">
           <Reveal className="mb-12 max-w-2xl">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-xs font-medium text-primary">
               <Sparkles className="size-3" />
@@ -303,7 +287,7 @@ export default function MarketingHome() {
         <ComparisonTable />
 
         {/* CLOSED-LOOP ATTRIBUTION */}
-        <section className="border-y border-border/60 bg-muted/20">
+        <section id="attribution" className="scroll-mt-24 border-y border-border/60 bg-muted/20">
           <div className="mx-auto grid max-w-6xl gap-12 px-4 py-20 sm:px-6 sm:py-24 lg:grid-cols-[1fr_1fr] lg:items-center">
             <Reveal direction="right">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/5 px-3 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">
@@ -336,7 +320,7 @@ export default function MarketingHome() {
         </section>
 
         {/* TRUST + COMPLIANCE */}
-        <section className="border-y border-border/60">
+        <section id="compliance" className="scroll-mt-24 border-y border-border/60">
           <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-24">
             <Reveal className="mb-12 max-w-2xl">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-xs font-medium text-primary">
