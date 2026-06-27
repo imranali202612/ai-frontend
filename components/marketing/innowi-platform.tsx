@@ -9,6 +9,7 @@ import {
   Gift,
   LayoutDashboard,
   QrCode,
+  Smartphone,
   Sparkles,
   Tablet,
 } from "lucide-react";
@@ -29,7 +30,8 @@ const SOURCES = [
   { name: "Kiosk Ordering", role: "Self-serve covers", icon: Tablet },
   { name: "Kitchen Display", role: "Live throughput", icon: ChefHat },
   { name: "Tabletop QR", role: "Dine-in guest data", icon: QrCode },
-  { name: "Loyalty & Gift", role: "Repeat-guest signal", icon: Gift },
+  { name: "Management App", role: "On-the-go control", icon: Smartphone },
+  { name: "Loyalty & Rewards", role: "Repeat-guest signal", icon: Gift },
   { name: "OrderHub", role: "Aggregated channels", icon: Boxes },
   { name: "InnowiDash", role: "Owner reporting", icon: LayoutDashboard },
 ] as const;
@@ -98,7 +100,7 @@ export function InnowiPlatform() {
 
         {/* Data sources feeding MIA */}
         <Stagger
-          className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4"
+          className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3"
           gap={0.06}
         >
           {SOURCES.map((s) => (

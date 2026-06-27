@@ -90,13 +90,23 @@ export function AuthShell({ title, subtitle, footer, children }: AuthShellProps)
 
         <div className="relative mt-6 text-xs text-muted-foreground">
           By signing in, you agree to Innowi&rsquo;s{" "}
-          <Link href="#" className="underline-offset-4 hover:underline">
+          <a
+            href="https://innowi.com/terms-of-services/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline-offset-4 hover:underline"
+          >
             Terms
-          </Link>{" "}
+          </a>{" "}
           and{" "}
-          <Link href="#" className="underline-offset-4 hover:underline">
+          <a
+            href="https://innowi.com/privacy-policy/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline-offset-4 hover:underline"
+          >
             Privacy
-          </Link>
+          </a>
           .
         </div>
       </div>
