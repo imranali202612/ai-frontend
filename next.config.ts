@@ -53,7 +53,7 @@ const nextConfig: NextConfig = {
     // /api/track, /api/unsubscribe, /api/whoami, …) still falls through.
     return [
       {
-        source: "/api/:path((?!proxy|admin|auth).*)",
+        source: "/api/:path((?!proxy|admin|auth|contact).*)",
         destination: `${FASTAPI_LOOPBACK}/api/:path`,
       },
       { source: "/health", destination: `${FASTAPI_LOOPBACK}/health` },

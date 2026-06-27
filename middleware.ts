@@ -23,7 +23,6 @@ const PUBLIC_PATHS = new Set<string>([
 const BACKEND_PUBLIC_PREFIXES = [
   "/api/unsubscribe",
   "/api/track",
-  "/api/contact",
   "/api/webhooks/",
   "/health",
 ];
@@ -44,6 +43,8 @@ function isPublic(pathname: string): boolean {
   // Dev-only design preview harness (the page itself 404s in production).
   if (pathname.startsWith("/preview")) return true;
   if (pathname.startsWith("/api/auth/")) return true;
+  // Public contact form route handler (forwards to the backend server-side).
+  if (pathname.startsWith("/api/contact")) return true;
   if (pathname.startsWith("/_next/")) return true;
   if (pathname.startsWith("/favicon")) return true;
   return false;

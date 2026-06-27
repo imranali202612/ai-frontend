@@ -63,7 +63,7 @@ export function SiteHeader() {
           className={cn(
             "flex items-center justify-between gap-3 transition-all duration-500 ease-out",
             scrolled
-              ? "h-14 rounded-full border border-border/60 bg-background/70 pl-4 pr-2.5 shadow-[0_16px_50px_-20px_oklch(0.375_0.059_201.7/0.55)] backdrop-blur-xl saturate-150 dark:bg-background/55"
+              ? "h-[4.25rem] rounded-full border border-border/60 bg-background/75 pl-5 pr-3 shadow-[0_18px_55px_-20px_oklch(0.375_0.059_201.7/0.55)] backdrop-blur-xl saturate-150 dark:bg-background/60"
               : "h-20 rounded-none border border-transparent bg-transparent px-1",
           )}
         >
@@ -72,7 +72,7 @@ export function SiteHeader() {
             <Brand
               heightClass={cn(
                 "transition-all duration-500",
-                scrolled ? "h-7" : "h-8",
+                scrolled ? "h-8" : "h-9",
               )}
             />
           </div>
