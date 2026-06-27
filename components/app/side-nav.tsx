@@ -54,20 +54,23 @@ export function SideNav({ user }: { user: SessionUser }) {
     <aside
       className={cn(
         "studio-sidebar relative sticky top-0 hidden h-dvh shrink-0 flex-col self-start transition-[width] duration-300 ease-out lg:flex",
-        collapsed ? "w-[4.75rem]" : "w-64",
+        collapsed ? "w-[5rem]" : "w-64",
       )}
     >
-      {/* Floating edge toggle — the clear, modern open/close affordance. */}
+      {/* Subtle brand glow at the top for depth. */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 -z-0 h-48 bg-[radial-gradient(120%_70%_at_50%_0%,oklch(0.615_0.106_182.6/0.10),transparent_70%)]" />
+
+      {/* Floating edge toggle — the open/close affordance. */}
       <button
         type="button"
         onClick={toggle}
         aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
         title={collapsed ? "Expand" : "Collapse"}
-        className="absolute -right-3 top-[4.55rem] z-30 grid size-6 place-items-center rounded-full border border-border/70 bg-background text-muted-foreground shadow-md transition-all duration-200 hover:scale-110 hover:border-brand/50 hover:text-primary"
+        className="group absolute -right-3.5 top-[4.45rem] z-30 grid size-7 place-items-center rounded-full border border-border/70 bg-background text-muted-foreground shadow-[0_4px_12px_-2px_oklch(0.375_0.059_201.7/0.35)] ring-1 ring-black/[0.02] transition-all duration-200 hover:scale-110 hover:border-brand/50 hover:bg-brand/5 hover:text-primary"
       >
         <ChevronLeft
           className={cn(
-            "size-3.5 transition-transform duration-300",
+            "size-4 transition-transform duration-300 ease-out",
             collapsed && "rotate-180",
           )}
         />
@@ -76,7 +79,7 @@ export function SideNav({ user }: { user: SessionUser }) {
       {/* Header — wordmark (expanded) or app tile (collapsed). */}
       <div
         className={cn(
-          "flex h-[4.5rem] shrink-0 items-center border-b border-border/40",
+          "relative z-10 flex h-[4.5rem] shrink-0 items-center border-b border-border/40",
           collapsed ? "justify-center px-2" : "px-4",
         )}
       >
@@ -87,20 +90,12 @@ export function SideNav({ user }: { user: SessionUser }) {
             className="block transition-transform duration-200 hover:scale-105"
           >
             <Image
-              src="/brand/mia-tile-light.png"
+              src="/brand/mia-logo-mark.png"
               alt="MIA"
-              width={128}
-              height={128}
+              width={160}
+              height={160}
               priority
-              className="size-10 rounded-2xl shadow-sm ring-1 ring-border/50 dark:hidden"
-            />
-            <Image
-              src="/brand/mia-tile-dark.png"
-              alt="MIA"
-              width={128}
-              height={128}
-              priority
-              className="hidden size-10 rounded-2xl shadow-sm ring-1 ring-white/10 dark:block"
+              className="size-11 rounded-[15px] shadow-md shadow-brand/20 ring-1 ring-black/5 dark:ring-white/10"
             />
           </Link>
         ) : (
@@ -111,16 +106,18 @@ export function SideNav({ user }: { user: SessionUser }) {
       {/* Nav */}
       <nav
         className={cn(
-          "min-h-0 flex-1 space-y-6 overflow-y-auto py-5",
-          collapsed ? "px-2" : "px-2.5",
+          "relative z-10 min-h-0 flex-1 space-y-6 overflow-y-auto py-5",
+          collapsed ? "px-2.5" : "px-2.5",
         )}
       >
         {sections.map((section) => (
           <div key={section.label}>
-            {!collapsed && (
+            {!collapsed ? (
               <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground/80">
                 {section.label}
               </p>
+            ) : (
+              <div className="mx-auto mb-2 h-px w-7 bg-border/50" aria-hidden />
             )}
             <ul className="space-y-1">
               {section.items.map((item) => {
@@ -133,23 +130,19 @@ export function SideNav({ user }: { user: SessionUser }) {
                       title={collapsed ? item.label : undefined}
                       className={cn(
                         "studio-nav-item group relative flex items-center rounded-xl text-[13px] transition-all duration-200",
-                        collapsed ? "size-11 justify-center" : "gap-3 px-3 py-2.5",
+                        collapsed ? "size-12 justify-center" : "gap-3 px-3 py-2.5",
                         active
                           ? "studio-nav-item-active font-semibold"
                           : "font-medium text-foreground/70 hover:bg-muted/70 hover:text-foreground",
                       )}
                     >
-                      {active && !collapsed && (
+                      {active && (
                         <motion.span
-                          layoutId="studio-nav-indicator"
-                          className="absolute inset-y-1.5 left-0 w-[3px] rounded-full bg-gradient-to-b from-brand-bright to-primary shadow-[0_0_10px] shadow-brand/40"
-                          transition={{ type: "spring", stiffness: 380, damping: 32 }}
-                        />
-                      )}
-                      {active && collapsed && (
-                        <motion.span
-                          layoutId="studio-nav-indicator-collapsed"
-                          className="pointer-events-none absolute inset-0 rounded-xl ring-1 ring-brand/40"
+                          layoutId={collapsed ? "studio-nav-indicator-c" : "studio-nav-indicator"}
+                          className={cn(
+                            "absolute rounded-full bg-gradient-to-b from-brand-bright to-primary shadow-[0_0_10px] shadow-brand/40",
+                            collapsed ? "inset-y-2 left-0 w-[3px]" : "inset-y-1.5 left-0 w-[3px]",
+                          )}
                           transition={{ type: "spring", stiffness: 380, damping: 32 }}
                         />
                       )}
@@ -179,7 +172,7 @@ export function SideNav({ user }: { user: SessionUser }) {
       </nav>
 
       {/* Footer — user + sign out */}
-      <div className="shrink-0 border-t border-border/40 p-3">
+      <div className="relative z-10 shrink-0 border-t border-border/40 p-3">
         {!collapsed ? (
           <>
             <div className="mb-2 flex items-center gap-3 rounded-xl bg-muted/40 px-3 py-2.5">

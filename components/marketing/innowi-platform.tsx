@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import {
   Bike,
   Boxes,
@@ -66,9 +67,13 @@ export function InnowiPlatform() {
             <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:text-left">
               <div className="relative shrink-0">
                 <span className="pulse-ring absolute inset-0 rounded-2xl text-brand/40" />
-                <div className="relative grid size-16 place-items-center rounded-2xl bg-gradient-to-br from-brand-bright via-brand to-brand-deep text-white shadow-xl shadow-brand/30 ring-1 ring-white/20">
-                  <Sparkles className="size-7" />
-                </div>
+                <Image
+                  src="/brand/mia-logo-mark.png"
+                  alt="MIA"
+                  width={160}
+                  height={160}
+                  className="relative size-16 rounded-2xl shadow-xl shadow-brand/30 ring-1 ring-white/20"
+                />
               </div>
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">
