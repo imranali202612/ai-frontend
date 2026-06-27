@@ -137,14 +137,10 @@ definitions:
             echo "Deploying to App Runner service: $APP_RUNNER_SERVICE_ARN"
 
           # Trigger the App Runner rollout of the freshly-pushed image.
-          - >
-            DEPLOY_ID=$(
-              aws apprunner start-deployment
-                --service-arn "$APP_RUNNER_SERVICE_ARN"
-                --region "$AWS_REGION"
-                --query OperationId
-                --output text
-            )
+          # NOTE: keep this on ONE line. A folded (`>`) block with
+          # extra-indented continuation lines preserves the newlines, which
+          # then split the command inside $( ) and breaks the deploy.
+          - DEPLOY_ID=$(aws apprunner start-deployment --service-arn "$APP_RUNNER_SERVICE_ARN" --region "$AWS_REGION" --query OperationId --output text)
           - echo "App Runner deployment started, OperationId=$DEPLOY_ID"
 
           - |
