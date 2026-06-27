@@ -11,25 +11,26 @@ import {
 } from "framer-motion";
 
 import { Brand } from "@/components/app/brand";
-import { Magnetic } from "@/components/motion/primitives";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 const NAV = [
-  { label: "How it works", href: "#how" },
-  { label: "The agents", href: "#agents" },
-  { label: "Attribution", href: "#attribution" },
-  { label: "Compliance", href: "#compliance" },
+  { label: "How it works", href: "/#how" },
+  { label: "The agents", href: "/#agents" },
+  { label: "Platform", href: "/#platform" },
+  { label: "Pricing", href: "/#pricing" },
+  { label: "Attribution", href: "/#attribution" },
 ];
 
 /**
  * Scroll-reactive marketing header.
  *
- * At the top it floats transparently over the hero aurora; the moment you
- * scroll it condenses into a frosted-glass bar (blur + hairline border +
- * soft shadow), shrinks its height, and reveals a brand-gradient reading-
- * progress line. A live "autonomous · agents on watch" pulse reinforces that
- * MIA is an always-on agentic product, not a static dashboard.
+ * At the very top it floats full-width and transparent over the hero aurora.
+ * The moment you scroll, it detaches into a centered, rounded-full glass
+ * "island" — narrower, lifted off the edges, frosted, with a hairline
+ * gradient ring and a soft shadow. A live "autonomous · agents on watch"
+ * pulse reinforces that MIA is an always-on agentic product, and a brand
+ * reading-progress line tracks how far through the story you are.
  */
 export function SiteHeader() {
   const [scrolled, setScrolled] = useState(false);
@@ -43,73 +44,77 @@ export function SiteHeader() {
   useMotionValueEvent(scrollY, "change", (v) => setScrolled(v > 24));
 
   return (
-    <motion.header
-      initial={false}
-      className={cn(
-        "fixed inset-x-0 top-0 z-50 transition-[background-color,box-shadow,border-color,backdrop-filter] duration-300 ease-out",
-        scrolled
-          ? "border-b border-border/60 bg-background/70 shadow-[0_10px_40px_-18px_oklch(0.375_0.059_201.7/0.4)] backdrop-blur-xl saturate-150"
-          : "border-b border-transparent bg-transparent",
-      )}
-    >
-      {/* Reading-progress line */}
+    <header className="fixed inset-x-0 top-0 z-50">
+      {/* Reading-progress line pinned to the very top of the viewport */}
       <motion.div
         style={{ scaleX: progress }}
-        className="absolute inset-x-0 top-0 h-[2px] origin-left bg-gradient-to-r from-brand-bright via-brand to-brand-deep"
+        className="absolute inset-x-0 top-0 z-10 h-[2px] origin-left bg-gradient-to-r from-brand-bright via-brand to-brand-deep"
       />
 
+      {/* The shell animates between a full-width bar (top) and a centered,
+          rounded-full floating island (scrolled). */}
       <div
         className={cn(
-          "mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 transition-all duration-300 sm:px-6",
-          scrolled ? "h-14" : "h-20",
+          "mx-auto px-3 transition-all duration-500 ease-out sm:px-4",
+          scrolled ? "max-w-5xl pt-2.5" : "max-w-6xl pt-0",
         )}
       >
-        {/* Brand + agentic live pill */}
-        <div className="flex items-center gap-3">
-          <Brand heightClass={cn("transition-all duration-300", scrolled ? "h-7" : "h-8")} />
-          <span className="hidden items-center gap-1.5 rounded-full border border-brand/25 bg-brand/[0.07] px-2.5 py-1 text-[11px] font-medium text-primary backdrop-blur-sm md:inline-flex">
-            <span className="relative flex size-1.5">
-              <span className="absolute inline-flex size-full animate-ping rounded-full bg-brand-bright opacity-70" />
-              <span className="relative inline-flex size-1.5 rounded-full bg-brand" />
-            </span>
-            Autonomous · 5 agents on watch
-          </span>
-        </div>
+        <div
+          className={cn(
+            "flex items-center justify-between gap-3 transition-all duration-500 ease-out",
+            scrolled
+              ? "h-14 rounded-full border border-border/60 bg-background/70 pl-4 pr-2.5 shadow-[0_16px_50px_-20px_oklch(0.375_0.059_201.7/0.55)] backdrop-blur-xl saturate-150 dark:bg-background/55"
+              : "h-20 rounded-none border border-transparent bg-transparent px-1",
+          )}
+        >
+          {/* Brand */}
+          <div className="flex items-center">
+            <Brand
+              heightClass={cn(
+                "transition-all duration-500",
+                scrolled ? "h-7" : "h-8",
+              )}
+            />
+          </div>
 
-        {/* Center nav (desktop) */}
-        <nav className="hidden items-center gap-0.5 lg:flex">
-          {NAV.map((n) => (
-            <Link
-              key={n.href}
-              href={n.href}
-              className="group relative rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+          {/* Center nav (desktop) */}
+          <nav className="hidden items-center gap-0.5 lg:flex">
+            {NAV.map((n) => (
+              <Link
+                key={n.href}
+                href={n.href}
+                className="group relative rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+              >
+                {n.label}
+                <span className="absolute inset-x-3 -bottom-0.5 h-px origin-left scale-x-0 bg-gradient-to-r from-brand to-brand-bright transition-transform duration-300 group-hover:scale-x-100" />
+              </Link>
+            ))}
+          </nav>
+
+          {/* CTAs */}
+          <div className="flex items-center gap-2">
+            <Button
+              asChild
+              variant="ghost"
+              size="sm"
+              className="hidden sm:inline-flex"
             >
-              {n.label}
-              <span className="absolute inset-x-3 -bottom-0.5 h-px origin-left scale-x-0 bg-gradient-to-r from-brand to-brand-bright transition-transform duration-300 group-hover:scale-x-100" />
-            </Link>
-          ))}
-        </nav>
-
-        {/* CTAs */}
-        <div className="flex items-center gap-2">
-          <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
-            <Link href="/login">Sign in</Link>
-          </Button>
-          <Magnetic>
-            <Button asChild size="sm" className="shine">
+              <Link href="/contact?topic=demo">Book a demo</Link>
+            </Button>
+            <Button asChild size="sm" className="shine rounded-full">
               <Link href="/login">
                 Open Studio <ArrowRight className="ml-1 size-4" />
               </Link>
             </Button>
-          </Magnetic>
-          <button
-            type="button"
-            onClick={() => setMenuOpen((v) => !v)}
-            aria-label={menuOpen ? "Close menu" : "Open menu"}
-            className="grid size-9 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground lg:hidden"
-          >
-            {menuOpen ? <X className="size-5" /> : <Menu className="size-5" />}
-          </button>
+            <button
+              type="button"
+              onClick={() => setMenuOpen((v) => !v)}
+              aria-label={menuOpen ? "Close menu" : "Open menu"}
+              className="grid size-9 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground lg:hidden"
+            >
+              {menuOpen ? <X className="size-5" /> : <Menu className="size-5" />}
+            </button>
+          </div>
         </div>
       </div>
 
@@ -118,20 +123,32 @@ export function SiteHeader() {
         <motion.nav
           initial={{ opacity: 0, y: -8 }}
           animate={{ opacity: 1, y: 0 }}
-          className="border-t border-border/60 bg-background/95 px-4 py-3 backdrop-blur-xl lg:hidden"
+          className="mx-3 mt-2 overflow-hidden rounded-2xl border border-border/60 bg-background/95 p-2 shadow-xl backdrop-blur-xl lg:hidden"
         >
           {NAV.map((n) => (
             <Link
               key={n.href}
               href={n.href}
               onClick={() => setMenuOpen(false)}
-              className="block rounded-lg px-3 py-2.5 text-sm font-medium text-foreground/80 transition-colors hover:bg-muted hover:text-foreground"
+              className="block rounded-xl px-3 py-2.5 text-sm font-medium text-foreground/80 transition-colors hover:bg-muted hover:text-foreground"
             >
               {n.label}
             </Link>
           ))}
+          <div className="mt-2 grid gap-2 border-t border-border/60 pt-3">
+            <Button asChild variant="outline" className="w-full rounded-xl">
+              <Link href="/contact?topic=demo" onClick={() => setMenuOpen(false)}>
+                Book a demo
+              </Link>
+            </Button>
+            <Button asChild className="shine w-full rounded-xl">
+              <Link href="/login" onClick={() => setMenuOpen(false)}>
+                Open Studio <ArrowRight className="ml-1 size-4" />
+              </Link>
+            </Button>
+          </div>
         </motion.nav>
       )}
-    </motion.header>
+    </header>
   );
 }

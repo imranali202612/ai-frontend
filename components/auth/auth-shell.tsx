@@ -44,7 +44,20 @@ export function AuthShell({ title, subtitle, footer, children }: AuthShellProps)
           <Brand href="/" heightClass="h-8" />
         </div>
 
-        <div className="relative flex flex-1 items-center py-10">
+        {/* Mobile-only hero — the right panel is hidden < lg, so phones still
+            get the value prop and a designed feel. */}
+        <div className="relative mt-8 lg:hidden">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-[11px] font-medium uppercase tracking-wider text-primary">
+            <BrainCircuit className="size-3" />
+            Autonomous restaurant intelligence
+          </span>
+          <h2 className="mt-3 text-balance text-2xl font-semibold leading-tight tracking-tight">
+            Up to <span className="gradient-text-brand">35% more covers</span>{" "}
+            when business slows down.
+          </h2>
+        </div>
+
+        <div className="relative flex flex-1 items-center py-8 lg:py-10">
           <Reveal direction="up" className="relative mx-auto w-full max-w-[23rem]">
             <div className="pointer-events-none absolute -inset-6 -z-10 rounded-[2.5rem] bg-[radial-gradient(60%_55%_at_50%_40%,var(--halo-brand),transparent_70%)] blur-2xl" />
             <InvestorCard

@@ -7,6 +7,7 @@ const SESSION_COOKIE = "mia_session";
 
 const PUBLIC_PATHS = new Set<string>([
   "/",
+  "/contact",
   "/login",
   "/forgot-password",
   "/forgot-password/confirm",
@@ -22,6 +23,7 @@ const PUBLIC_PATHS = new Set<string>([
 const BACKEND_PUBLIC_PREFIXES = [
   "/api/unsubscribe",
   "/api/track",
+  "/api/contact",
   "/api/webhooks/",
   "/health",
 ];

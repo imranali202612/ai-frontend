@@ -22,7 +22,7 @@ import { toast } from "sonner";
 import { OptionCard } from "@/components/campaigns/option-card";
 import { CouponPicker, type CouponCatalogItem } from "@/components/campaigns/coupon-picker";
 import { rememberGeneratingCampaign } from "@/components/campaigns/generating-banner";
-import { Magnetic, Reveal, SpotlightCard } from "@/components/motion/primitives";
+import { Reveal, SpotlightCard } from "@/components/motion/primitives";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -984,28 +984,26 @@ export function CampaignBuilder({
                   : "No active POS coupons · brand-only message"}
               </p>
             </div>
-            <Magnetic>
-              <Button
-                size="lg"
-                className="shine"
-                disabled={
-                  launch.isPending ||
-                  !draft.offerDescription.trim() ||
-                  draft.channels.length === 0 ||
-                  launchBlocked
-                }
-                onClick={() => launch.mutate()}
-              >
-                {launch.isPending && <Loader2 className="mr-2 size-4 animate-spin" />}
-                {launch.isPending
-                  ? "Generating..."
-                  : couponSelectionMissing
-                  ? "Select a coupon to launch"
-                  : launchBlocked
-                  ? "Fix setup to launch"
-                  : "Generate AI Preview"}
-              </Button>
-            </Magnetic>
+            <Button
+              size="lg"
+              className="shine"
+              disabled={
+                launch.isPending ||
+                !draft.offerDescription.trim() ||
+                draft.channels.length === 0 ||
+                launchBlocked
+              }
+              onClick={() => launch.mutate()}
+            >
+              {launch.isPending && <Loader2 className="mr-2 size-4 animate-spin" />}
+              {launch.isPending
+                ? "Generating..."
+                : couponSelectionMissing
+                ? "Select a coupon to launch"
+                : launchBlocked
+                ? "Fix setup to launch"
+                : "Generate AI Preview"}
+            </Button>
           </div>
         </SpotlightCard>
         </Reveal>

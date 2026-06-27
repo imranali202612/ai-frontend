@@ -21,12 +21,15 @@ import {
 } from "lucide-react";
 
 import { SiteHeader } from "@/components/marketing/site-header";
+import { SiteFooter } from "@/components/marketing/site-footer";
 import { ComparisonTable } from "@/components/marketing/comparison-table";
 import { FiveAgentsStrip } from "@/components/marketing/five-agents-strip";
+import { InnowiPlatform } from "@/components/marketing/innowi-platform";
+import { Testimonials } from "@/components/marketing/testimonials";
+import { PricingCta } from "@/components/marketing/pricing-cta";
 import { AttributionFunnel } from "@/components/marketing/attribution-funnel";
 import { LogoMarquee } from "@/components/marketing/logo-marquee";
 import {
-  Magnetic,
   Reveal,
   SpotlightCard,
   Stagger,
@@ -91,15 +94,13 @@ export default function MarketingHome() {
               </Reveal>
               <Reveal direction="up" delay={0.24}>
                 <div className="mt-8 flex flex-wrap items-center gap-3">
-                  <Magnetic>
-                    <Button asChild size="lg" className="shine">
-                      <Link href="/login">
-                        Sign in to Studio <ArrowRight className="ml-1 size-4" />
-                      </Link>
-                    </Button>
-                  </Magnetic>
+                  <Button asChild size="lg" className="shine">
+                    <Link href="/login">
+                      Sign in to Studio <ArrowRight className="ml-1 size-4" />
+                    </Link>
+                  </Button>
                   <Button asChild variant="outline" size="lg">
-                    <Link href="#how">See how it works</Link>
+                    <Link href="/contact?topic=demo">Book a demo</Link>
                   </Button>
                 </div>
               </Reveal>
@@ -284,6 +285,8 @@ export default function MarketingHome() {
           </Stagger>
         </section>
 
+        <InnowiPlatform />
+
         <ComparisonTable />
 
         {/* CLOSED-LOOP ATTRIBUTION */}
@@ -382,6 +385,10 @@ export default function MarketingHome() {
           </div>
         </section>
 
+        <Testimonials />
+
+        <PricingCta />
+
         {/* CLOSING CTA */}
         <section className="relative overflow-hidden border-t border-border/60 bg-gradient-to-b from-background to-muted/40">
           <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
@@ -397,14 +404,15 @@ export default function MarketingHome() {
                   Sign in, review MIA&rsquo;s first draft, and approve your first
                   campaign in under a minute.
                 </p>
-                <div className="mt-8 flex justify-center">
-                  <Magnetic>
-                    <Button asChild size="lg" className="shine">
-                      <Link href="/login">
-                        Open MIA Studio <ArrowRight className="ml-1 size-4" />
-                      </Link>
-                    </Button>
-                  </Magnetic>
+                <div className="mt-8 flex flex-wrap justify-center gap-3">
+                  <Button asChild size="lg" className="shine">
+                    <Link href="/login">
+                      Open MIA Studio <ArrowRight className="ml-1 size-4" />
+                    </Link>
+                  </Button>
+                  <Button asChild variant="outline" size="lg">
+                    <Link href="/contact?topic=demo">Book a demo</Link>
+                  </Button>
                 </div>
               </Reveal>
             </div>
@@ -412,18 +420,7 @@ export default function MarketingHome() {
         </section>
       </main>
 
-      <footer className="border-t border-border/60">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 py-6 text-xs text-muted-foreground sm:flex-row sm:px-6">
-          <span>&copy; {new Date().getFullYear()} Innowi. MIA Autonomous Decision System.</span>
-          <span className="flex items-center gap-3">
-            <a href="mailto:hello@innowi.com" className="hover:text-foreground">
-              hello@innowi.com
-            </a>
-            <span className="opacity-50">·</span>
-            <span>San Francisco, CA</span>
-          </span>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }
