@@ -67,6 +67,9 @@ COPY tsconfig.json   ./tsconfig.json
 COPY eslint.config.mjs ./eslint.config.mjs
 COPY components.json ./components.json
 
+# Give Next's compiler enough heap on the memory-constrained CI builder
+# (the default V8 old-space can OOM-kill `next build` on large apps).
+ENV NODE_OPTIONS=--max_old_space_size=4096
 RUN pnpm build
 
 # ---------------------------------------------------------------------------

@@ -43,6 +43,13 @@
 image: atlassian/default-image:4
 
 definitions:
+  # Bitbucket caps the `docker` service at 1 GB by default — even on a 2x
+  # step — which OOM-kills (exit 137) `pnpm install` / `next build` inside
+  # the Docker daemon. On a 2x step (8 GB total) we can give the daemon up
+  # to 7128 MB, leaving ~1 GB for the build container itself.
+  services:
+    docker:
+      memory: 7128
   caches:
     pnpm-store: ~/.local/share/pnpm/store
   steps:
