@@ -22,6 +22,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface OrderingUrl {
   value: string | null;
@@ -198,10 +199,25 @@ export function BranchProfileCard({ branchId }: { branchId: string | number }) {
       </CardHeader>
 
       <CardContent className="space-y-3 text-sm">
-        {loading && !data && (
-          <div className="flex items-center gap-2 text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" />
-            Checking branch readiness...
+        {loading && !data && !error && (
+          <div className="space-y-3">
+            {Array.from({ length: 2 }).map((_, i) => (
+              <div
+                key={i}
+                className="rounded-xl border border-border/60 bg-card/40 p-4"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-start gap-2">
+                    <Skeleton className="mt-0.5 h-4 w-4 rounded-md" />
+                    <div className="space-y-2">
+                      <Skeleton className="h-4 w-32 rounded-md" />
+                      <Skeleton className="h-3 w-48 rounded-md" />
+                    </div>
+                  </div>
+                  <Skeleton className="h-6 w-28 rounded-full" />
+                </div>
+              </div>
+            ))}
           </div>
         )}
 

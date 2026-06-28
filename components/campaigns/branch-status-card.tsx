@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -8,15 +8,19 @@ import {
   HelpCircle,
   Loader2,
   Gauge,
+  RefreshCw,
   ShieldAlert,
   ShieldCheck,
+  TriangleAlert,
   Users,
 } from "lucide-react";
 
 import { Reveal } from "@/components/motion/primitives";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import { Skeleton } from "@/components/ui/skeleton";
 import { fetchWithTimeout } from "@/lib/utils/fetch";
 
 interface WhyCheck {
@@ -69,37 +73,78 @@ export function BranchStatusCard({ branchId }: { branchId: string | number }) {
   const [health, setHealth] = useState<AudienceHealth | null>(null);
   const [config, setConfig] = useState<SendConfig | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [whyOpen, setWhyOpen] = useState(false);
 
-  useEffect(() => {
-    let cancelled = false;
+  // Shared by the initial fetch and the Retry button. Each call is wrapped
+  // with a timeout so a slow/unreachable endpoint (e.g. the RDS-backed
+  // audience-health) aborts and degrades to a graceful "—" instead of pinning
+  // the card on an endless skeleton.
+  const load = useCallback(async () => {
     setLoading(true);
+    setError(null);
     const bid = encodeURIComponent(String(branchId));
-    // Each call is wrapped with a timeout so a slow/unreachable endpoint
-    // (e.g. the RDS-backed audience-health) aborts and degrades to a graceful
-    // "—" instead of pinning the card on an endless "Loading…" spinner.
-    Promise.allSettled([
+    const results = await Promise.allSettled([
       fetchWithTimeout(`/api/proxy/branches/${bid}/why-no-campaigns`, {}, 10000).then((r) => (r.ok ? r.json() : null)),
       fetchWithTimeout(`/api/proxy/branches/${bid}/audience-health`, {}, 10000).then((r) => (r.ok ? r.json() : null)),
       fetchWithTimeout(`/api/proxy/branches/${bid}/send-config`, {}, 10000).then((r) => (r.ok ? r.json() : null)),
-    ]).then((results) => {
-      if (cancelled) return;
-      const [w, h, c] = results;
-      if (w.status === "fulfilled") setWhy(w.value);
-      if (h.status === "fulfilled") setHealth(h.value);
-      if (c.status === "fulfilled") setConfig(c.value);
-      setLoading(false);
+    ]);
+    const [w, h, c] = results;
+    if (w.status === "fulfilled") setWhy(w.value);
+    if (h.status === "fulfilled") setHealth(h.value);
+    if (c.status === "fulfilled") setConfig(c.value);
+    // Only surface an error if nothing came back at all — a single
+    // degraded section still renders its "—" fallback.
+    const anyData =
+      (w.status === "fulfilled" && w.value) ||
+      (h.status === "fulfilled" && h.value) ||
+      (c.status === "fulfilled" && c.value);
+    if (!anyData) setError("Couldn't reach branch status.");
+    setLoading(false);
+  }, [branchId]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void load().catch(() => {
+      if (!cancelled) {
+        setError("Couldn't reach branch status.");
+        setLoading(false);
+      }
     });
     return () => {
       cancelled = true;
     };
-  }, [branchId]);
+  }, [load]);
 
-  if (loading) {
+  // Skeleton only on first load — never flash over already-loaded content
+  // when the Retry button re-runs the fetch.
+  if (loading && !why && !health && !config) {
+    return <BranchStatusSkeleton />;
+  }
+
+  if (error && !why && !health && !config) {
     return (
       <Card className="surface anim-fade-up rounded-2xl">
-        <CardContent className="flex items-center gap-2 p-6 text-sm text-muted-foreground">
-          <Loader2 className="size-4 animate-spin" /> Loading branch status…
+        <CardContent className="flex flex-col items-start gap-3 p-6">
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <TriangleAlert className="size-4 text-amber-500" />
+            <span>We couldn&apos;t load branch status just now.</span>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="rounded-full"
+            onClick={() => void load()}
+            disabled={loading}
+          >
+            {loading ? (
+              <Loader2 className="mr-1.5 size-3.5 animate-spin" />
+            ) : (
+              <RefreshCw className="mr-1.5 size-3.5" />
+            )}
+            Retry
+          </Button>
         </CardContent>
       </Card>
     );
@@ -228,6 +273,60 @@ export function BranchStatusCard({ branchId }: { branchId: string | number }) {
       </CardContent>
       </Card>
     </Reveal>
+  );
+}
+
+/**
+ * First-load placeholder. Mirrors the rendered card 1:1 — same shell, header,
+ * send-mode tile, audience pool (bar + 4-cell legend) and diagnostic row — so
+ * data arriving causes no layout shift.
+ */
+function BranchStatusSkeleton() {
+  return (
+    <Card className="surface anim-fade-up rounded-2xl">
+      <CardHeader className="flex flex-col gap-1 pb-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-2.5">
+          <Skeleton className="size-10 rounded-xl" />
+          <div className="space-y-1.5">
+            <Skeleton className="h-4 w-32 rounded-md" />
+            <Skeleton className="h-2.5 w-44 rounded-md" />
+          </div>
+        </div>
+        <Skeleton className="h-6 w-24 rounded-full" />
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {/* Send mode tile */}
+        <div className="flex items-start gap-3 rounded-xl border border-border/70 bg-card/70 p-4">
+          <Skeleton className="size-10 shrink-0 rounded-xl" />
+          <div className="min-w-0 flex-1 space-y-2">
+            <Skeleton className="h-4 w-40 rounded-md" />
+            <Skeleton className="h-3 w-full rounded-md" />
+            <Skeleton className="h-3 w-3/4 rounded-md" />
+          </div>
+        </div>
+
+        {/* Audience pool */}
+        <div>
+          <Skeleton className="mb-2 h-2.5 w-48 rounded-md" />
+          <Skeleton className="h-2.5 w-full rounded-full" />
+          <div className="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <Skeleton key={i} className="h-3.5 w-full rounded-md" />
+            ))}
+          </div>
+          <Skeleton className="mt-2 h-3 w-2/3 rounded-md" />
+        </div>
+
+        {/* Diagnostic row */}
+        <Separator />
+        <div className="flex items-center justify-between gap-2">
+          <Skeleton className="h-4 w-56 rounded-md" />
+          <Skeleton className="size-4 rounded-md" />
+        </div>
+
+        <Skeleton className="h-3 w-3/5 rounded-md" />
+      </CardContent>
+    </Card>
   );
 }
 

@@ -27,6 +27,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Tooltip,
   TooltipContent,
@@ -161,7 +162,15 @@ export function HowMiaWorksStrip({ branchId }: { branchId?: number | string | nu
 
             {/* Triggers grouped by category */}
             {query.isError ? (
-              <ErrorBanner message={(query.error as Error)?.message ?? "Could not load triggers"} />
+              <ErrorBanner
+                message={(query.error as Error)?.message ?? "Could not load triggers"}
+                onRetry={() => query.refetch()}
+                retrying={query.isFetching}
+              />
+            ) : query.isLoading || !status ? (
+              // First load only — `isLoading` is false during background polls,
+              // so the real grid stays mounted on re-check (no skeleton flash).
+              <SignalsGridSkeleton />
             ) : (
               <div className="grid gap-3 lg:grid-cols-2">
                 {Object.entries(grouped).map(([category, items]) => (
@@ -218,7 +227,17 @@ function SnapshotRow({
     return (
       <div className="grid gap-2 sm:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="h-16 animate-pulse rounded-xl bg-muted/50" />
+          <div
+            key={i}
+            className="rounded-xl border border-border/70 bg-card/70 p-3"
+          >
+            <div className="flex items-center gap-1.5">
+              <Skeleton className="size-3.5 rounded-md" />
+              <Skeleton className="h-2.5 w-16 rounded-md" />
+            </div>
+            <Skeleton className="mt-1.5 h-4 w-24 rounded-md" />
+            <Skeleton className="mt-1.5 h-2.5 w-20 rounded-md" />
+          </div>
         ))}
       </div>
     );
@@ -420,13 +439,68 @@ function ScanSummary({
   );
 }
 
-function ErrorBanner({ message }: { message: string }) {
+function SignalsGridSkeleton() {
+  // Mirrors the real two-column CategoryGroup grid so data swaps in with
+  // zero layout shift. Four category cards, each with a header chip + rows.
+  const CARDS: { rows: number }[] = [{ rows: 1 }, { rows: 3 }, { rows: 3 }, { rows: 1 }];
+  return (
+    <div className="grid gap-3 lg:grid-cols-2">
+      {CARDS.map((card, i) => (
+        <div
+          key={i}
+          className="rounded-xl border border-border/70 bg-card/70 p-3.5"
+        >
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <Skeleton className="h-4 w-28 rounded-full" />
+            <Skeleton className="h-2.5 w-12 rounded-md" />
+          </div>
+          <ul className="space-y-2.5">
+            {Array.from({ length: card.rows }).map((_, r) => (
+              <li key={r} className="flex items-start gap-2.5">
+                <Skeleton className="mt-0.5 size-8 shrink-0 rounded-lg" />
+                <div className="min-w-0 flex-1">
+                  <Skeleton className="h-4 w-2/5 rounded-md" />
+                  <Skeleton className="mt-1 h-2.5 w-4/5 rounded-md" />
+                  <Skeleton className="mt-1 h-2.5 w-3/5 rounded-md" />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ErrorBanner({
+  message,
+  onRetry,
+  retrying,
+}: {
+  message: string;
+  onRetry: () => void;
+  retrying: boolean;
+}) {
   return (
     <div className="rounded-xl border border-amber-500/30 bg-amber-500/[0.06] p-3.5 text-xs text-amber-700 dark:text-amber-400">
-      <p className="font-semibold">Couldn&apos;t load the live signal status</p>
-      <p className="mt-0.5 text-[11px] text-muted-foreground">
-        Showing static defaults below. {message}
-      </p>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="font-semibold">Couldn&apos;t load the live signal status</p>
+          <p className="mt-0.5 text-[11px] text-muted-foreground">
+            Showing static defaults below. {message}
+          </p>
+        </div>
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={onRetry}
+          disabled={retrying}
+          className="h-7 shrink-0 border-amber-500/30 px-2 text-[11px] text-amber-700 hover:bg-amber-500/10 dark:text-amber-400"
+          aria-label="Retry loading live signals"
+        >
+          <RefreshCw className={cn("mr-1 size-3", retrying && "animate-spin")} /> Retry
+        </Button>
+      </div>
     </div>
   );
 }

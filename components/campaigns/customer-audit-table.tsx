@@ -19,6 +19,7 @@ import { Reveal, Stagger, StaggerItem } from "@/components/motion/primitives";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -509,6 +510,8 @@ export function CustomerAuditTable({
                           <span className="inline-flex items-center gap-1 text-violet-700 dark:text-violet-400">
                             <MousePointerClick className="size-3" /> {formatTimestamp(a.clicked_at)}
                           </span>
+                        ) : loadingAttribution ? (
+                          <Skeleton className="h-3 w-16 rounded-md" />
                         ) : (
                           <span className="text-muted-foreground">—</span>
                         )}
@@ -524,6 +527,8 @@ export function CustomerAuditTable({
                               </span>
                             )}
                           </span>
+                        ) : loadingAttribution ? (
+                          <Skeleton className="h-3 w-20 rounded-md" />
                         ) : (
                           <span className="text-muted-foreground">—</span>
                         )}
@@ -623,6 +628,8 @@ export function CustomerAuditTable({
                         <span className="mt-0.5 inline-flex items-center gap-1 text-violet-700 dark:text-violet-400">
                           <MousePointerClick className="size-3" /> {formatTimestamp(a.clicked_at)}
                         </span>
+                      ) : loadingAttribution ? (
+                        <Skeleton className="mt-1 h-3 w-16 rounded-md" />
                       ) : (
                         <span className="mt-0.5 block text-muted-foreground">—</span>
                       )}
@@ -641,6 +648,8 @@ export function CustomerAuditTable({
                             </span>
                           )}
                         </span>
+                      ) : loadingAttribution ? (
+                        <Skeleton className="mt-1 h-3 w-20 rounded-md" />
                       ) : (
                         <span className="mt-0.5 block text-muted-foreground">—</span>
                       )}

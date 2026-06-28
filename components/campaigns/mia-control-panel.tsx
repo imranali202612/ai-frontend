@@ -11,6 +11,7 @@ import {
   InvestorCardHeader,
   InvestorCardTitle,
 } from "@/components/ui/investor-card";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface MiaControlState {
   enabled: boolean;
@@ -76,6 +77,9 @@ export function MiaControlPanel({ branchId }: { branchId: string | number }) {
   );
 
   const running = state?.status === "running";
+  // Skeleton only on the very first load (no data yet). On the 30s poll we
+  // keep the last status visible so it never flashes back to a skeleton.
+  const firstLoad = loading && !state;
 
   return (
     <InvestorCard accent className="surface card-lift">
@@ -92,60 +96,75 @@ export function MiaControlPanel({ branchId }: { branchId: string | number }) {
           </span>
           <div>
             <InvestorCardTitle>MIA Monitoring</InvestorCardTitle>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              {loading
-                ? "Checking status…"
-                : state?.status_detail || (running ? "MIA is monitoring this restaurant." : "Monitoring is off.")}
-            </p>
+            {firstLoad ? (
+              <Skeleton className="mt-1 h-3 w-44 rounded-md" />
+            ) : (
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                {state?.status_detail ||
+                  (running ? "MIA is monitoring this restaurant." : "Monitoring is off.")}
+              </p>
+            )}
           </div>
         </div>
-        <span
-          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold uppercase tracking-wider ${
-            running
-              ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-              : "bg-amber-500/10 text-amber-700 dark:text-amber-300"
-          }`}
-        >
-          <span className="relative flex size-2">
-            {running && (
-              <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500 opacity-60" />
-            )}
-            <span
-              className={`relative inline-flex size-2 rounded-full ${
-                running ? "bg-emerald-500" : "bg-amber-500"
-              }`}
-            />
+        {firstLoad ? (
+          <Skeleton className="h-6 w-24 rounded-full" />
+        ) : (
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold uppercase tracking-wider ${
+              running
+                ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                : "bg-amber-500/10 text-amber-700 dark:text-amber-300"
+            }`}
+          >
+            <span className="relative flex size-2">
+              {running && (
+                <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500 opacity-60" />
+              )}
+              <span
+                className={`relative inline-flex size-2 rounded-full ${
+                  running ? "bg-emerald-500" : "bg-amber-500"
+                }`}
+              />
+            </span>
+            {running ? "Running" : "Stopped"}
           </span>
-          {loading ? "…" : running ? "Running" : "Stopped"}
-        </span>
+        )}
       </InvestorCardHeader>
       <InvestorCardContent>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            size="sm"
-            className="shine"
-            onClick={() => void toggle(true)}
-            disabled={busy || loading || running}
-          >
-            <Power className="mr-1.5 size-4" /> Start MIA
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => void toggle(false)}
-            disabled={busy || loading || !running}
-          >
-            <PowerOff className="mr-1.5 size-4" /> Stop MIA
-          </Button>
-          <Button size="sm" variant="ghost" onClick={() => void load()} disabled={busy}>
-            <RefreshCw className="mr-1.5 size-4" /> Refresh
-          </Button>
-          {error && (
-            <span className="rounded-md bg-destructive/10 px-2 py-1 text-xs font-medium text-destructive">
-              Error: {error}
-            </span>
-          )}
-        </div>
+        {firstLoad ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <Skeleton className="h-8 w-28 rounded-md" />
+            <Skeleton className="h-8 w-28 rounded-md" />
+            <Skeleton className="h-8 w-24 rounded-md" />
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              size="sm"
+              className="shine"
+              onClick={() => void toggle(true)}
+              disabled={busy || loading || running}
+            >
+              <Power className="mr-1.5 size-4" /> Start MIA
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => void toggle(false)}
+              disabled={busy || loading || !running}
+            >
+              <PowerOff className="mr-1.5 size-4" /> Stop MIA
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => void load()} disabled={busy}>
+              <RefreshCw className="mr-1.5 size-4" /> Refresh
+            </Button>
+            {error && (
+              <span className="rounded-md bg-destructive/10 px-2 py-1 text-xs font-medium text-destructive">
+                Error: {error}
+              </span>
+            )}
+          </div>
+        )}
         {state && !state.pilot_enabled && (
           <p className="mt-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] leading-relaxed text-amber-700 dark:text-amber-300">
             Note: this branch is not in MIA pilot scope, so monitoring stays stopped until an admin adds it.

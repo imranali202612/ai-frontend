@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
 interface PolicyCaps {
@@ -156,16 +157,39 @@ export function PolicyCapsCard({ branchId }: { branchId: number | string }) {
   if (query.isLoading) {
     return (
       <Card className="surface rounded-2xl">
-        <CardHeader>
+        <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-sm font-semibold">
             <span className="grid size-8 place-items-center rounded-lg bg-gradient-to-br from-primary to-brand text-primary-foreground shadow-md shadow-primary/25">
               <ShieldCheck className="size-4" />
             </span>
             Frequency caps
           </CardTitle>
+          <Skeleton className="mt-1 h-3 w-full max-w-[28rem] rounded-md" />
         </CardHeader>
-        <CardContent>
-          <div className="h-24 animate-pulse rounded-xl bg-muted/40" />
+        <CardContent className="space-y-3">
+          {/* Mirror the two cap tiles so there's no layout shift when data lands. */}
+          <div className="grid gap-3 sm:grid-cols-2">
+            {[0, 1].map((i) => (
+              <div
+                key={i}
+                className="space-y-1.5 rounded-xl border border-border/60 bg-card/40 p-3"
+              >
+                <Skeleton className="h-3.5 w-36 rounded-md" />
+                <Skeleton className="h-9 w-full rounded-md" />
+                <Skeleton className="h-2.5 w-28 rounded-md" />
+              </div>
+            ))}
+          </div>
+          {/* Reason input */}
+          <div className="space-y-1.5">
+            <Skeleton className="h-3.5 w-28 rounded-md" />
+            <Skeleton className="h-9 w-full rounded-md" />
+          </div>
+          {/* Action buttons */}
+          <div className="flex items-center gap-2 pt-1">
+            <Skeleton className="h-8 w-24 rounded-md" />
+            <Skeleton className="h-8 w-40 rounded-md" />
+          </div>
         </CardContent>
       </Card>
     );
@@ -190,6 +214,20 @@ export function PolicyCapsCard({ branchId }: { branchId: number | string }) {
               {(query.error as Error)?.message ?? "Unknown error"}
             </AlertDescription>
           </Alert>
+          <Button
+            size="sm"
+            variant="outline"
+            className="mt-3"
+            onClick={() => query.refetch()}
+            disabled={query.isFetching}
+          >
+            {query.isFetching ? (
+              <Loader2 className="mr-1.5 size-3.5 animate-spin" />
+            ) : (
+              <RotateCcw className="mr-1.5 size-3.5" />
+            )}
+            Retry
+          </Button>
         </CardContent>
       </Card>
     );

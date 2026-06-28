@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, Inbox, Loader2, RotateCcw, Trash2, Users } from "lucide-react";
+import { ArrowRight, CheckCircle2, Inbox, Loader2, RotateCcw, Trash2, TriangleAlert, Users } from "lucide-react";
 
 import { Reveal, Stagger, StaggerItem } from "@/components/motion/primitives";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,7 @@ import {
   InvestorCardHeader,
   InvestorCardTitle,
 } from "@/components/ui/investor-card";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface ApprovedDecision {
   decision_id: string;
@@ -36,7 +37,9 @@ function humanTrigger(t?: string | null): string {
 export function ApprovedCampaignsCard({ branchId }: { branchId: string | number }) {
   const router = useRouter();
   const [items, setItems] = useState<ApprovedDecision[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [clearing, setClearing] = useState(false);
 
@@ -45,10 +48,15 @@ export function ApprovedCampaignsCard({ branchId }: { branchId: string | number 
       const res = await fetch(`/api/proxy/approved-decisions?branch_id=${branchId}`, {
         cache: "no-store",
       });
-      if (res.ok) {
-        const data = await res.json();
-        setItems(Array.isArray(data?.approved) ? data.approved : []);
-      }
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      setItems(Array.isArray(data?.approved) ? data.approved : []);
+      setLoaded(true);
+      setError(false);
+    } catch {
+      // Keep any already-loaded list visible; only surface an error when we
+      // have nothing to show yet (i.e. the very first load failed).
+      setError(true);
     } finally {
       setLoading(false);
     }
@@ -131,9 +139,46 @@ export function ApprovedCampaignsCard({ branchId }: { branchId: string | number 
         </div>
       </InvestorCardHeader>
       <InvestorCardContent className="space-y-3">
-        {loading ? (
-          <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground">
-            <Loader2 className="size-4 animate-spin" /> Loading approved campaigns…
+        {loading && !loaded ? (
+          <div className="space-y-3">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <div
+                key={i}
+                className="flex flex-col gap-2 rounded-2xl border border-border/70 bg-card/80 p-3.5 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="min-w-0 space-y-2">
+                  <Skeleton className="h-4 w-48 rounded-md" />
+                  <Skeleton className="h-3 w-32 rounded-md" />
+                </div>
+                <div className="flex items-center gap-2">
+                  <Skeleton className="h-8 w-16 rounded-md" />
+                  <Skeleton className="h-8 w-20 rounded-md" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : error && !loaded ? (
+          <div className="rounded-2xl border border-amber-500/30 bg-amber-500/5 px-6 py-10 text-center">
+            <div className="mx-auto grid size-11 place-items-center rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400">
+              <TriangleAlert className="size-5" />
+            </div>
+            <p className="mt-3 text-sm font-medium">Couldn&apos;t load approved campaigns</p>
+            <p className="mx-auto mt-1 max-w-xs text-xs text-muted-foreground">
+              This is usually a brief hiccup. Try again in a moment.
+            </p>
+            <Button
+              size="sm"
+              variant="outline"
+              className="mt-4"
+              onClick={() => {
+                setLoading(true);
+                setError(false);
+                void load();
+              }}
+            >
+              <RotateCcw className="mr-1.5 size-3.5" />
+              Retry
+            </Button>
           </div>
         ) : items.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-border bg-muted/20 px-6 py-10 text-center">

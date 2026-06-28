@@ -22,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CountUp } from "@/components/ui/count-up";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -326,12 +327,82 @@ export function AudiencePageClient({ branchId }: { branchId: string }) {
           </div>
         </CardHeader>
         <CardContent className="px-0">
-          {loading ? (
-            <div className="space-y-2 p-4">
-              {Array.from({ length: 8 }).map((_, i) => (
-                <div key={i} className="h-12 w-full animate-pulse rounded-md bg-muted/50" />
-              ))}
-            </div>
+          {loading && !data ? (
+            <>
+              {/* Mobile: stacked card skeletons mirroring the real cards */}
+              <div className="space-y-3 p-4 md:hidden">
+                {Array.from({ length: 8 }).map((_, i) => (
+                  <div key={i} className="surface rounded-2xl border border-border/60 p-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0 space-y-1.5">
+                        <Skeleton className="h-4 w-32 rounded-md" />
+                        <Skeleton className="h-3 w-20 rounded-md" />
+                      </div>
+                      <Skeleton className="h-4 w-14 rounded-full" />
+                    </div>
+                    <div className="mt-3 space-y-1.5">
+                      <Skeleton className="h-3 w-28 rounded-md" />
+                      <Skeleton className="h-3 w-40 rounded-md" />
+                    </div>
+                    <div className="mt-3 grid grid-cols-3 gap-2 rounded-xl border border-border/50 bg-background/50 p-2.5">
+                      {Array.from({ length: 3 }).map((_, j) => (
+                        <div key={j} className="flex flex-col items-center gap-1.5">
+                          <Skeleton className="h-2.5 w-10 rounded-md" />
+                          <Skeleton className="h-4 w-8 rounded-md" />
+                        </div>
+                      ))}
+                    </div>
+                    <Skeleton className="mt-3 h-8 w-full rounded-md" />
+                  </div>
+                ))}
+              </div>
+
+              {/* Desktop: table-shaped skeleton mirroring the 11 columns */}
+              <div className="hidden md:block">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="border-b border-border/60">
+                      <TableHead className="w-[40px]">#</TableHead>
+                      <TableHead>Customer</TableHead>
+                      <TableHead>Phone</TableHead>
+                      <TableHead>Email</TableHead>
+                      <TableHead>Segment</TableHead>
+                      <TableHead>Recency</TableHead>
+                      <TableHead>Frequency</TableHead>
+                      <TableHead className="text-right">LTV</TableHead>
+                      <TableHead>Consent</TableHead>
+                      <TableHead>Last contacted</TableHead>
+                      <TableHead className="text-right">Action</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {Array.from({ length: 8 }).map((_, i) => (
+                      <TableRow key={i}>
+                        <TableCell><Skeleton className="h-3 w-4 rounded-md" /></TableCell>
+                        <TableCell>
+                          <Skeleton className="h-4 w-28 rounded-md" />
+                          <Skeleton className="mt-1 h-3 w-16 rounded-md" />
+                        </TableCell>
+                        <TableCell><Skeleton className="h-3 w-24 rounded-md" /></TableCell>
+                        <TableCell><Skeleton className="h-3 w-32 rounded-md" /></TableCell>
+                        <TableCell><Skeleton className="h-4 w-16 rounded-full" /></TableCell>
+                        <TableCell><Skeleton className="h-3 w-10 rounded-md" /></TableCell>
+                        <TableCell><Skeleton className="h-3 w-8 rounded-md" /></TableCell>
+                        <TableCell className="text-right"><Skeleton className="ml-auto h-3 w-14 rounded-md" /></TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-1">
+                            <Skeleton className="size-5 rounded-full" />
+                            <Skeleton className="size-5 rounded-full" />
+                          </div>
+                        </TableCell>
+                        <TableCell><Skeleton className="h-3 w-16 rounded-md" /></TableCell>
+                        <TableCell className="text-right"><Skeleton className="ml-auto h-8 w-28 rounded-md" /></TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </>
           ) : rows.length === 0 ? (
             <div className="m-4 flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-border/70 bg-muted/20 py-16 text-center">
               <span className="grid size-12 place-items-center rounded-2xl bg-muted text-muted-foreground">

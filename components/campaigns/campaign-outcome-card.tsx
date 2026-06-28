@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   Activity,
   CheckCircle2,
@@ -11,6 +11,7 @@ import {
   Mail,
   MessageSquare,
   MousePointerClick,
+  RefreshCw,
   ShieldAlert,
   ShieldCheck,
   ShieldX,
@@ -20,8 +21,10 @@ import {
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import { Skeleton } from "@/components/ui/skeleton";
 import { TriggerBadge } from "@/components/campaigns/trigger-badge";
 import { formatNumber, formatRestaurantDateTime } from "@/lib/utils/format";
 import type { Decision } from "@/lib/api/schemas";
@@ -98,30 +101,37 @@ export function CampaignOutcomeCard({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const loadFunnel = useCallback(
+    (signal?: () => boolean) => {
+      setLoading(true);
+      fetch(`/api/proxy/decisions/${encodeURIComponent(decision.decision_id)}/funnel`)
+        .then(async (r) => {
+          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+          return (await r.json()) as FunnelResponse;
+        })
+        .then((data) => {
+          if (!signal?.()) {
+            setFunnel(data);
+            setError(null);
+          }
+        })
+        .catch((e) => {
+          if (!signal?.()) setError(String(e));
+        })
+        .finally(() => {
+          if (!signal?.()) setLoading(false);
+        });
+    },
+    [decision.decision_id],
+  );
+
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    fetch(`/api/proxy/decisions/${encodeURIComponent(decision.decision_id)}/funnel`)
-      .then(async (r) => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        return (await r.json()) as FunnelResponse;
-      })
-      .then((data) => {
-        if (!cancelled) {
-          setFunnel(data);
-          setError(null);
-        }
-      })
-      .catch((e) => {
-        if (!cancelled) setError(String(e));
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
+    loadFunnel(() => cancelled);
     return () => {
       cancelled = true;
     };
-  }, [decision.decision_id]);
+  }, [loadFunnel]);
 
   // Fall back to decision-envelope data while loading so the card never
   // shows blank state on first paint.
@@ -149,6 +159,42 @@ export function CampaignOutcomeCard({
   const revByMethod = funnel?.stages.revenue_by_method;
   const lastRun = funnel?.stages.last_attribution_run_at ?? null;
   const attrMatch = attributionMatch(orders, hasLiveSend, windowState, revByMethod);
+
+  // First load only: mirror the real card layout with a brand-tinted skeleton
+  // so the metrics resolve in place with no shift. Refetches keep the last
+  // data on screen instead of flashing this.
+  if (loading && !funnel) {
+    return <OutcomeSkeleton />;
+  }
+
+  // First-load failure: friendly, compact, retryable. Once we have funnel data
+  // a refetch error degrades to the inline note below instead of this block.
+  if (error && !funnel) {
+    return (
+      <Card>
+        <CardContent className="flex flex-col items-center gap-3 py-10 text-center">
+          <div className="grid size-10 place-items-center rounded-md bg-rose-500/10 text-rose-600 dark:text-rose-400">
+            <Activity className="size-5" />
+          </div>
+          <div>
+            <p className="text-sm font-semibold">Couldn&apos;t load the outcome funnel</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              The request didn&apos;t come back in time. Check your connection and try again.
+            </p>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => loadFunnel()}
+            disabled={loading}
+          >
+            <RefreshCw className={"size-3.5" + (loading ? " animate-spin" : "")} />
+            Retry
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <Card>
@@ -327,15 +373,115 @@ export function CampaignOutcomeCard({
           </div>
         )}
 
-        {error && !funnel && (
-          <div className="rounded-md border border-rose-300/30 bg-rose-50/30 p-3 dark:bg-rose-950/10">
+        {error && funnel && (
+          <div className="flex flex-col gap-2 rounded-md border border-rose-300/30 bg-rose-50/30 p-3 dark:bg-rose-950/10 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-xs text-rose-700 dark:text-rose-300">
-              Couldn&apos;t load the latest funnel data: {error}. Showing decision envelope values only.
+              Couldn&apos;t refresh the funnel — showing the last loaded values.
             </p>
+            <Button
+              variant="outline"
+              size="xs"
+              onClick={() => loadFunnel()}
+              disabled={loading}
+              className="self-start sm:self-auto"
+            >
+              <RefreshCw className={"size-3" + (loading ? " animate-spin" : "")} />
+              Retry
+            </Button>
           </div>
         )}
       </CardContent>
     </Card>
+  );
+}
+
+/**
+ * First-load placeholder that mirrors the real Outcome card: header, trigger
+ * badge, the 3-stat top tier, the SMS/Email funnel pair, and the 4-stat
+ * attribution grid. Sizes track the live markup so data lands with no shift.
+ */
+function OutcomeSkeleton() {
+  return (
+    <Card aria-busy="true" aria-label="Loading campaign outcome">
+      <CardHeader className="flex flex-col gap-2 pb-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-2.5">
+          <Skeleton className="size-9 rounded-md" />
+          <div className="space-y-1.5">
+            <Skeleton className="h-4 w-20 rounded-md" />
+            <Skeleton className="h-3 w-56 rounded-md" />
+          </div>
+        </div>
+        <Skeleton className="h-3 w-40 rounded-md" />
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {/* Trigger badge */}
+        <Skeleton className="h-6 w-44 rounded-full" />
+
+        {/* Top tier — 3 stat tiles */}
+        <div className="grid gap-3 sm:grid-cols-3">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <StatSkeleton key={i} />
+          ))}
+        </div>
+
+        {/* Delivery & engagement funnel — SMS + Email tracks */}
+        <Separator />
+        <div>
+          <Skeleton className="mb-2 h-3 w-48 rounded-md" />
+          <div className="grid gap-2 sm:grid-cols-2">
+            <FunnelTrackSkeleton rows={2} />
+            <FunnelTrackSkeleton rows={4} />
+          </div>
+        </div>
+
+        {/* Attribution — 4 stat tiles */}
+        <Separator />
+        <div>
+          <Skeleton className="mb-2 h-3 w-32 rounded-md" />
+          <div className="grid gap-3 sm:grid-cols-4">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <StatSkeleton key={i} />
+            ))}
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function StatSkeleton() {
+  return (
+    <div className="rounded-md border border-border/70 bg-background p-3">
+      <div className="flex items-center justify-between gap-2">
+        <Skeleton className="h-3 w-20 rounded-md" />
+        <Skeleton className="size-4 rounded-md" />
+      </div>
+      <Skeleton className="mt-2 h-7 w-16 rounded-md" />
+      <Skeleton className="mt-1.5 h-3 w-24 rounded-md" />
+    </div>
+  );
+}
+
+function FunnelTrackSkeleton({ rows }: { rows: number }) {
+  return (
+    <div className="rounded-md border border-border/70 bg-background p-3">
+      <div className="mb-2 flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <Skeleton className="size-7 rounded-md" />
+          <Skeleton className="h-4 w-14 rounded-md" />
+        </div>
+        <Skeleton className="h-3 w-16 rounded-md" />
+      </div>
+      <div className="space-y-1.5">
+        {Array.from({ length: rows }).map((_, i) => (
+          <div key={i} className="flex items-center gap-2">
+            <Skeleton className="h-3 w-24 rounded-md" />
+            <Skeleton className="h-4 flex-1 rounded-sm" />
+            <Skeleton className="h-3 w-10 rounded-md" />
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
 

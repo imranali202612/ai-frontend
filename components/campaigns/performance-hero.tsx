@@ -1,11 +1,21 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { DollarSign, Loader2, ShoppingBag, Sparkles, TrendingUp } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import {
+  DollarSign,
+  Loader2,
+  RefreshCw,
+  ShoppingBag,
+  Sparkles,
+  TrendingUp,
+  TriangleAlert,
+} from "lucide-react";
 
 import { SpotlightCard } from "@/components/motion/primitives";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { CountUp } from "@/components/ui/count-up";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface CampaignAttribution {
   orders_count: number;
@@ -58,30 +68,105 @@ export function PerformanceHero({
 }) {
   const [data, setData] = useState<PerformanceResponse | null>(initialData ?? null);
   const [loading, setLoading] = useState(!initialData);
+  const [error, setError] = useState(false);
+  // Bumping this re-runs the fetch effect (used by the Retry button).
+  const [reloadKey, setReloadKey] = useState(0);
+
+  // Retry: surface the loading state immediately, then re-trigger the effect.
+  const retry = useCallback(() => {
+    setError(false);
+    setLoading(true);
+    setReloadKey((k) => k + 1);
+  }, []);
 
   useEffect(() => {
     if (initialData) return;
     let cancelled = false;
     fetch(`/api/proxy/branches/${encodeURIComponent(String(branchId))}/campaign-performance?days=30`)
-      .then((r) => (r.ok ? r.json() : null))
+      .then((r) => {
+        if (!r.ok) throw new Error(`Failed to load performance (${r.status})`);
+        return r.json();
+      })
       .then((j) => {
         if (!cancelled) setData(j as PerformanceResponse | null);
       })
-      .catch(() => {})
+      .catch(() => {
+        if (!cancelled) setError(true);
+      })
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
     return () => {
       cancelled = true;
     };
-  }, [branchId, initialData]);
+  }, [branchId, initialData, reloadKey]);
 
-  if (loading) {
+  // First-load skeleton: mirror the real card shell, header, and 4 KPI tiles so
+  // there is zero layout shift when the numbers arrive. Only on first load —
+  // refetches keep the last data visible (guarded by !data).
+  if (loading && !data) {
     return (
-      <Card className="surface anim-fade-up">
-        <CardContent className="flex items-center gap-2 p-5 text-sm text-muted-foreground">
-          <Loader2 className="size-4 animate-spin text-primary" /> Loading 30-day
-          performance…
+      <Card className="surface anim-fade-up relative overflow-hidden border-primary/20 bg-gradient-to-br from-primary/10 via-background to-emerald-500/5">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-primary via-brand to-emerald-400" />
+        <CardContent className="p-5">
+          <div className="mb-4 flex items-center gap-2.5">
+            <Skeleton className="size-9 rounded-xl" />
+            <div className="min-w-0 space-y-1.5">
+              <Skeleton className="h-3.5 w-32 rounded-md" />
+              <Skeleton className="h-2.5 w-44 rounded-md" />
+            </div>
+            <Skeleton className="ml-auto h-6 w-32 rounded-full" />
+          </div>
+          <div className="grid gap-3 sm:grid-cols-4">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div
+                key={i}
+                className="rounded-xl border border-border/70 bg-background/80 p-3.5 backdrop-blur-sm"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <Skeleton className="h-2.5 w-20 rounded-md" />
+                  <Skeleton className="size-4 rounded-md" />
+                </div>
+                <Skeleton className="mt-2 h-7 w-24 rounded-md" />
+                <Skeleton className="mt-1.5 h-2.5 w-28 rounded-md" />
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (error) {
+    return (
+      <Card className="surface anim-fade-up border-amber-500/30 bg-amber-500/[0.06]">
+        <CardContent className="flex flex-col items-start gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-2.5">
+            <TriangleAlert className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+            <div className="space-y-0.5">
+              <p className="text-sm font-medium text-amber-700 dark:text-amber-300">
+                Couldn’t load 30-day performance
+              </p>
+              <p className="text-xs text-amber-700/80 dark:text-amber-300/80">
+                This is usually a brief hiccup. Try again in a moment.
+              </p>
+            </div>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={retry}
+            disabled={loading}
+            className="shrink-0 border-amber-500/40 text-amber-700 hover:bg-amber-500/10 dark:text-amber-300"
+          >
+            {loading ? (
+              <Loader2 className="size-3.5 animate-spin" />
+            ) : (
+              <RefreshCw className="size-3.5" />
+            )}
+            Retry
+          </Button>
         </CardContent>
       </Card>
     );
