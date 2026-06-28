@@ -32,5 +32,9 @@
 - `pnpm exec tsc --noEmit` clean (after clearing stale `.next` generated types).
 - Rendered values verified in `/preview`: green hero gradient + white headline + 13 glyphs; green footer; green auth panel with white cards; contact header dark/legible.
 
+## Post-merge polish (same day)
+- **Header**: scroll transition sped up (500ms → 300ms) — snappier on laptop/Mac, still smooth; the brand logo no longer shrinks on scroll (stays `h-9`); the scrolled glass island is slightly taller/more solid (`h-[4.5rem]`, denser blur).
+- **Hero**: the bottom green→white fade is routed through a light-green midtone (and made taller) so it no longer reads muddy/gray where the green hero meets the white body.
+
 ## Follow-ups
 - Optional: per-restaurant brand colour/logo in the email + a richer body-section rhythm.

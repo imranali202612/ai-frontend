@@ -60,15 +60,15 @@ export function SiteHeader({ onDark = false }: { onDark?: boolean }) {
           rounded-full floating island (scrolled). */}
       <div
         className={cn(
-          "mx-auto px-3 transition-all duration-500 ease-out sm:px-4",
+          "mx-auto px-3 transition-all duration-300 ease-out sm:px-4",
           scrolled ? "max-w-5xl pt-2.5" : "max-w-6xl pt-0",
         )}
       >
         <div
           className={cn(
-            "flex items-center justify-between gap-3 transition-all duration-500 ease-out",
+            "flex items-center justify-between gap-3 transition-all duration-300 ease-out",
             scrolled
-              ? "h-[4.25rem] rounded-full border border-border/60 bg-background/75 pl-5 pr-3 shadow-[0_18px_55px_-20px_oklch(0.375_0.059_201.7/0.55)] backdrop-blur-xl saturate-150 dark:bg-background/60"
+              ? "h-[4.5rem] rounded-full border border-border/60 bg-background/80 pl-6 pr-3 shadow-[0_18px_55px_-20px_oklch(0.375_0.059_201.7/0.55)] backdrop-blur-xl saturate-150 dark:bg-background/60"
               : "h-20 rounded-none border border-transparent bg-transparent px-1",
           )}
         >
@@ -77,8 +77,8 @@ export function SiteHeader({ onDark = false }: { onDark?: boolean }) {
           <div className={cn("flex items-center", lightOnDark && "dark")}>
             <Brand
               heightClass={cn(
-                "transition-all duration-500",
-                scrolled ? "h-8" : "h-9",
+                "transition-all duration-300",
+                "h-9",
               )}
             />
           </div>

@@ -132,9 +132,14 @@ export default function MarketingHome() {
               />
             ))}
             <div className="hero-grain opacity-30" />
+            {/* clean green -> light-green -> body melt (stays in-hue so it
+                never goes muddy/gray where green meets white) */}
             <div
-              className="absolute inset-x-0 bottom-0 h-56"
-              style={{ background: "linear-gradient(to bottom, transparent, var(--background))" }}
+              className="absolute inset-x-0 bottom-0 h-64"
+              style={{
+                background:
+                  "linear-gradient(to bottom, transparent 0%, oklch(0.9 0.05 170 / 0.55) 48%, oklch(0.965 0.03 168) 78%, var(--background) 100%)",
+              }}
             />
           </div>
 
