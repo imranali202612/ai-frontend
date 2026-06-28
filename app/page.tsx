@@ -18,10 +18,24 @@ import {
   Sparkles,
   TrendingUp,
   Wand2,
+  Beef,
+  Cake,
+  ChefHat,
+  Coffee,
+  Cookie,
+  Croissant,
+  Donut,
+  Pizza,
+  Salad,
+  Soup,
+  Utensils,
+  UtensilsCrossed,
+  Wine,
 } from "lucide-react";
 
 import { SiteHeader } from "@/components/marketing/site-header";
 import { SiteFooter } from "@/components/marketing/site-footer";
+import { HeroBackground } from "@/components/marketing/hero-background";
 import { ComparisonTable } from "@/components/marketing/comparison-table";
 import { FiveAgentsStrip } from "@/components/marketing/five-agents-strip";
 import { InnowiPlatform } from "@/components/marketing/innowi-platform";
@@ -52,40 +66,99 @@ const TRUSTED = [
 
 export default function MarketingHome() {
   return (
-    <div className="flex min-h-dvh flex-col">
-      {/* HEADER — scroll-reactive marketing nav */}
-      <SiteHeader />
+    <div className="relative flex min-h-dvh flex-col">
+      {/* Page-wide ambiance — a soft light green/teal mesh behind every section. */}
+      <HeroBackground />
+
+      {/* HEADER — scroll-reactive marketing nav (white over the green hero) */}
+      <SiteHeader onDark />
 
       <main className="flex-1">
-        {/* HERO — side-by-side with product preview card */}
+        {/* HERO — rich brand-green, white text (MEDVi-inspired) */}
         <section className="relative overflow-hidden">
-          <div className="pointer-events-none absolute inset-0 -z-10 bg-mesh-chiron-light dark:bg-mesh-chiron" />
-          <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-            <div className="aurora-field opacity-60" />
+          {/* Brand-green gradient backdrop + depth highlights + a faint MIA
+              watermark, fading into the light page below. */}
+          <div className="pointer-events-none absolute inset-0 -z-[5] overflow-hidden">
+            <div
+              className="absolute inset-0"
+              style={{
+                background:
+                  "linear-gradient(150deg, oklch(0.34 0.075 172) 0%, oklch(0.43 0.1 168) 46%, oklch(0.5 0.11 176) 100%)",
+              }}
+            />
+            <div
+              className="absolute inset-0"
+              style={{
+                background:
+                  "radial-gradient(58% 58% at 16% 10%, oklch(0.62 0.13 168 / 0.5), transparent 60%), radial-gradient(54% 54% at 94% 26%, oklch(0.72 0.12 178 / 0.32), transparent 60%)",
+              }}
+            />
+            <div
+              aria-hidden
+              className="absolute inset-x-0 top-[32%] select-none text-center font-black leading-none tracking-tighter text-white/[0.05]"
+              style={{ fontSize: "27vw" }}
+            >
+              MIA
+            </div>
+            {/* Floating food / restaurant glyphs — green line-work on the light wash */}
+            {[
+              { Icon: UtensilsCrossed, top: "11%", left: "5%", size: 40, o: 0.16, d: 0, dur: 7 },
+              { Icon: ChefHat, top: "24%", left: "15%", size: 32, o: 0.14, d: 2.5, dur: 8.5 },
+              { Icon: Coffee, top: "52%", left: "6%", size: 28, o: 0.13, d: 1.2, dur: 8 },
+              { Icon: Croissant, top: "74%", left: "12%", size: 26, o: 0.12, d: 0.6, dur: 7.5 },
+              { Icon: Pizza, top: "12%", left: "80%", size: 30, o: 0.14, d: 0.8, dur: 8 },
+              { Icon: Wine, top: "38%", left: "91%", size: 30, o: 0.15, d: 3.5, dur: 7.5 },
+              { Icon: Soup, top: "62%", left: "87%", size: 30, o: 0.14, d: 4, dur: 9 },
+              { Icon: Cake, top: "84%", left: "80%", size: 28, o: 0.12, d: 1.8, dur: 8 },
+              { Icon: Salad, top: "82%", left: "20%", size: 30, o: 0.13, d: 2, dur: 8.5 },
+              { Icon: Beef, top: "30%", left: "60%", size: 28, o: 0.11, d: 5, dur: 9 },
+              { Icon: Utensils, top: "68%", left: "50%", size: 26, o: 0.1, d: 6, dur: 9.5 },
+              { Icon: Cookie, top: "16%", left: "40%", size: 24, o: 0.1, d: 3, dur: 8 },
+              { Icon: Donut, top: "48%", left: "34%", size: 24, o: 0.09, d: 4.5, dur: 9 },
+            ].map(({ Icon, top, left, size, o, d, dur }, i) => (
+              <Icon
+                key={i}
+                className="hero-food"
+                strokeWidth={1.4}
+                style={{
+                  top,
+                  left,
+                  width: size,
+                  height: size,
+                  opacity: o,
+                  animationDelay: `${d}s`,
+                  animationDuration: `${dur}s`,
+                }}
+              />
+            ))}
+            <div className="hero-grain opacity-30" />
+            <div
+              className="absolute inset-x-0 bottom-0 h-56"
+              style={{ background: "linear-gradient(to bottom, transparent, var(--background))" }}
+            />
           </div>
-          <div className="pointer-events-none absolute inset-0 -z-10 bg-grid opacity-60" />
 
-          <div className="mx-auto grid max-w-6xl gap-12 px-4 pb-20 pt-28 sm:px-6 sm:pb-28 sm:pt-36 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
+          <div className="relative z-10 mx-auto grid max-w-6xl gap-12 px-4 pb-24 pt-28 sm:px-6 sm:pb-28 sm:pt-36 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
             <div>
               <Reveal direction="up">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-xs font-medium text-primary backdrop-blur-sm">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3 py-1 text-xs font-medium text-white backdrop-blur-sm">
                   <span className="relative flex size-2">
-                    <span className="absolute inline-flex size-full animate-ping rounded-full bg-brand-bright opacity-60" />
-                    <span className="relative inline-flex size-2 rounded-full bg-brand" />
+                    <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-200 opacity-70" />
+                    <span className="relative inline-flex size-2 rounded-full bg-emerald-300" />
                   </span>
                   Autonomous restaurant intelligence
                 </span>
               </Reveal>
               <Reveal direction="up" delay={0.08}>
-                <h1 className="mt-6 max-w-2xl text-balance text-4xl font-semibold tracking-tight sm:text-5xl lg:text-6xl">
-                  <span className="gradient-text-animate">Faster</span> recovery.{" "}
-                  <span className="gradient-text-animate">Smarter</span> guests.{" "}
-                  <span className="gradient-text-animate">Five AI agents</span> on
-                  every slowdown.
+                <h1 className="mt-6 max-w-2xl text-balance text-4xl font-semibold tracking-tight text-white sm:text-5xl lg:text-6xl">
+                  <span className="text-emerald-300">Faster</span> recovery.{" "}
+                  <span className="text-emerald-300">Smarter</span> guests.{" "}
+                  <span className="text-emerald-300">Five AI agents</span> on every
+                  slowdown.
                 </h1>
               </Reveal>
               <Reveal direction="up" delay={0.16}>
-                <p className="mt-5 max-w-xl text-pretty text-base text-muted-foreground sm:text-lg">
+                <p className="mt-5 max-w-xl text-pretty text-base text-white/85 sm:text-lg">
                   MIA learns your patterns, spots a slowdown the moment it starts,
                   decides which guests to bring back, and drafts the perfect
                   outreach — then waits for your one-tap approval before anything
@@ -94,18 +167,27 @@ export default function MarketingHome() {
               </Reveal>
               <Reveal direction="up" delay={0.24}>
                 <div className="mt-8 flex flex-wrap items-center gap-3">
-                  <Button asChild size="lg" className="shine">
+                  <Button
+                    asChild
+                    size="lg"
+                    className="bg-white text-[oklch(0.4_0.09_172)] shadow-lg shadow-black/10 hover:bg-white/90"
+                  >
                     <Link href="/login">
                       Sign in to Studio <ArrowRight className="ml-1 size-4" />
                     </Link>
                   </Button>
-                  <Button asChild variant="outline" size="lg">
+                  <Button
+                    asChild
+                    variant="outline"
+                    size="lg"
+                    className="border-white/40 bg-transparent text-white hover:bg-white/10 hover:text-white"
+                  >
                     <Link href="/contact?topic=demo">Book a demo</Link>
                   </Button>
                 </div>
               </Reveal>
               <Reveal direction="up" delay={0.32}>
-                <p className="mt-4 text-xs text-muted-foreground">
+                <p className="mt-4 text-xs text-white/70">
                   Test mode by default. No customer is ever messaged without your
                   tap.
                 </p>

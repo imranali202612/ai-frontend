@@ -695,6 +695,123 @@
     linear-gradient(180deg, oklch(1 0 0) 0%, oklch(0.97 0.01 195) 100%);
 }
 
+/* ===========================================================
+   MARKETING — premium "gradient world" background (bold & vibrant)
+   A flowing brand mesh (teal + emerald + warm amber + coral + indigo)
+   carried full-page, with a cursor-reactive bloom and fine grain.
+   No literal icons — depth + colour do the work.
+   =========================================================== */
+.hero-bg {
+  position: absolute;
+  inset: 0;
+  z-index: -10;
+  overflow: hidden;
+  pointer-events: none;
+  /* Clean light green/white wash — soft teal-green tints fading through white,
+     no warm tones, so the whole page stays a cohesive green/white. */
+  background: linear-gradient(
+    180deg,
+    oklch(0.975 0.024 174) 0%,
+    oklch(0.99 0.012 162) 28%,
+    oklch(1 0 0) 50%,
+    oklch(0.99 0.012 162) 72%,
+    oklch(0.975 0.024 174) 100%
+  );
+}
+.dark .hero-bg {
+  background: linear-gradient(
+    180deg,
+    oklch(0.17 0.045 205) 0%,
+    oklch(0.15 0.04 250) 50%,
+    oklch(0.17 0.045 205) 100%
+  );
+}
+
+/* Vibrant, heavily-blurred colour blobs form the flowing mesh. They drift +
+   morph slowly; concentrated at edges so headline text stays crisp. */
+.hero-aurora {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(84px);
+  opacity: 0.6;
+  will-change: transform;
+}
+.hero-aurora-1 { /* teal — top left */
+  width: 54vw; height: 54vw; left: -14vw; top: -18vw;
+  background: radial-gradient(circle, oklch(0.72 0.14 182 / 0.62), transparent 66%);
+  animation: hero-drift-1 26s ease-in-out infinite;
+}
+.hero-aurora-2 { /* emerald — top right */
+  width: 48vw; height: 48vw; right: -12vw; top: -8vw;
+  background: radial-gradient(circle, oklch(0.75 0.15 165 / 0.5), transparent 68%);
+  animation: hero-drift-2 30s ease-in-out infinite;
+}
+.hero-aurora-3 { /* emerald — upper centre */
+  width: 46vw; height: 46vw; left: 28vw; top: 16%;
+  background: radial-gradient(circle, oklch(0.75 0.15 158 / 0.4), transparent 70%);
+  animation: hero-drift-3 34s ease-in-out infinite;
+}
+.hero-aurora-4 { /* teal — mid left */
+  width: 50vw; height: 50vw; left: -16vw; top: 44%;
+  background: radial-gradient(circle, oklch(0.72 0.14 188 / 0.34), transparent 70%);
+  animation: hero-drift-2 32s ease-in-out infinite;
+}
+.hero-aurora-5 { /* teal — mid right */
+  width: 52vw; height: 52vw; right: -18vw; top: 58%;
+  background: radial-gradient(circle, oklch(0.72 0.14 182 / 0.42), transparent 70%);
+  animation: hero-drift-1 28s ease-in-out infinite;
+}
+.hero-aurora-6 { /* emerald — lower centre */
+  width: 48vw; height: 48vw; left: 22vw; top: 80%;
+  background: radial-gradient(circle, oklch(0.72 0.15 168 / 0.34), transparent 70%);
+  animation: hero-drift-3 30s ease-in-out infinite;
+}
+.hero-aurora-7 { /* deep pine — bottom right */
+  width: 44vw; height: 44vw; right: 4vw; top: 92%;
+  background: radial-gradient(circle, oklch(0.55 0.1 198 / 0.32), transparent 72%);
+  animation: hero-drift-2 34s ease-in-out infinite;
+}
+.dark .hero-aurora { opacity: 0.5; }
+@keyframes hero-drift-1 { 0%,100%{transform:translate(0,0) scale(1);} 50%{transform:translate(7vw,5vw) scale(1.14);} }
+@keyframes hero-drift-2 { 0%,100%{transform:translate(0,0) scale(1.06);} 50%{transform:translate(-6vw,6vw) scale(0.88);} }
+@keyframes hero-drift-3 { 0%,100%{transform:translate(0,0) scale(1);} 50%{transform:translate(-5vw,-6vw) scale(1.12);} }
+
+/* Cursor-following brand bloom (a touch stronger for the bold look). */
+.hero-cursor-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(480px circle at var(--hx, 50%) var(--hy, 24%),
+    oklch(0.72 0.14 182 / 0.14), transparent 60%);
+  transition: background 0.18s ease-out;
+}
+
+/* Fine grain overlay (kills banding, adds a premium tactile finish). */
+.hero-grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.4;
+  mix-blend-mode: soft-light;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Floating food / restaurant glyphs over the green hero — faint white line
+   icons gently bobbing, signalling the food/restaurant domain. */
+.hero-food {
+  position: absolute;
+  color: #ffffff;
+  animation: hero-bob ease-in-out infinite;
+  will-change: transform;
+}
+@keyframes hero-bob {
+  0%, 100% { transform: translateY(0) rotate(-6deg); }
+  50% { transform: translateY(-16px) rotate(6deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-aurora, .hero-food { animation: none !important; }
+  .hero-cursor-glow { transition: none; }
+}
+
 .gradient-text-brand {
   background-image: linear-gradient(
     100deg,

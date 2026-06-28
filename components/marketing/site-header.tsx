@@ -32,7 +32,7 @@ const NAV = [
  * pulse reinforces that MIA is an always-on agentic product, and a brand
  * reading-progress line tracks how far through the story you are.
  */
-export function SiteHeader() {
+export function SiteHeader({ onDark = false }: { onDark?: boolean }) {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const { scrollY, scrollYProgress } = useScroll();
@@ -42,6 +42,11 @@ export function SiteHeader() {
     mass: 0.2,
   });
   useMotionValueEvent(scrollY, "change", (v) => setScrolled(v > 24));
+
+  // Light (white) header treatment ONLY when floating over a dark/green hero
+  // and not yet scrolled. On light pages (e.g. /contact) this stays false so
+  // the nav + logo render in their normal dark colours.
+  const lightOnDark = onDark && !scrolled;
 
   return (
     <header className="fixed inset-x-0 top-0 z-50">
@@ -67,8 +72,9 @@ export function SiteHeader() {
               : "h-20 rounded-none border border-transparent bg-transparent px-1",
           )}
         >
-          {/* Brand */}
-          <div className="flex items-center">
+          {/* Brand — white wordmark over the green hero, colour wordmark once
+              the header detaches into the light glass island. */}
+          <div className={cn("flex items-center", lightOnDark && "dark")}>
             <Brand
               heightClass={cn(
                 "transition-all duration-500",
@@ -83,7 +89,12 @@ export function SiteHeader() {
               <Link
                 key={n.href}
                 href={n.href}
-                className="group relative rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+                className={cn(
+                  "group relative rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                  lightOnDark
+                    ? "text-white/80 hover:text-white"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
               >
                 {n.label}
                 <span className="absolute inset-x-3 -bottom-0.5 h-px origin-left scale-x-0 bg-gradient-to-r from-brand to-brand-bright transition-transform duration-300 group-hover:scale-x-100" />
@@ -97,7 +108,10 @@ export function SiteHeader() {
               asChild
               variant="ghost"
               size="sm"
-              className="hidden sm:inline-flex"
+              className={cn(
+                "hidden sm:inline-flex",
+                lightOnDark && "text-white hover:bg-white/10 hover:text-white",
+              )}
             >
               <Link href="/contact?topic=demo">Book a demo</Link>
             </Button>
@@ -110,7 +124,12 @@ export function SiteHeader() {
               type="button"
               onClick={() => setMenuOpen((v) => !v)}
               aria-label={menuOpen ? "Close menu" : "Open menu"}
-              className="grid size-9 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground lg:hidden"
+              className={cn(
+                "grid size-9 place-items-center rounded-lg transition-colors lg:hidden",
+                lightOnDark
+                  ? "text-white/90 hover:bg-white/10 hover:text-white"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground",
+              )}
             >
               {menuOpen ? <X className="size-5" /> : <Menu className="size-5" />}
             </button>

@@ -3,11 +3,18 @@ import Image from "next/image";
 import Link from "next/link";
 import {
   BrainCircuit,
+  ChefHat,
+  Coffee,
+  Croissant,
   HeartHandshake,
+  Pizza,
   Radar,
   ShieldCheck,
+  Soup,
   TrendingUp,
+  UtensilsCrossed,
   Wand2,
+  Wine,
 } from "lucide-react";
 
 import { Brand } from "@/components/app/brand";
@@ -32,13 +39,18 @@ interface AuthShellProps {
 export function AuthShell({ title, subtitle, footer, children }: AuthShellProps) {
   return (
     <div className="relative grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
-      {/* LEFT — pale workspace + sign-in */}
+      {/* LEFT — soft green-tinted workspace + sign-in (harmonizes with the
+          deep-green right panel so the page reads as one green/white system) */}
       <div className="relative flex flex-col overflow-hidden px-6 py-8 sm:px-10 lg:px-14">
-        <div className="pointer-events-none absolute inset-0 -z-10 bg-mesh-chiron-light dark:bg-mesh-chiron" />
-        <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-          <div className="aurora-field opacity-70" />
-        </div>
-        <div className="pointer-events-none absolute inset-0 -z-10 bg-grid opacity-40" />
+        <div
+          className="pointer-events-none absolute inset-0 -z-10"
+          style={{ background: "linear-gradient(155deg, oklch(0.965 0.03 168) 0%, oklch(0.99 0.013 162) 48%, oklch(0.98 0.022 178) 100%)" }}
+        />
+        <div
+          className="pointer-events-none absolute inset-0 -z-10"
+          style={{ background: "radial-gradient(52% 42% at 14% 6%, oklch(0.86 0.09 168 / 0.4), transparent 60%)" }}
+        />
+        <div className="pointer-events-none absolute inset-0 -z-10 bg-grid opacity-30" />
 
         <div className="relative flex items-center justify-between">
           <Brand href="/" heightClass="h-8" />
@@ -117,20 +129,49 @@ export function AuthShell({ title, subtitle, footer, children }: AuthShellProps)
             a drifting aurora, and a faint grid. */}
         <div
           className="pointer-events-none absolute inset-0"
-          style={{ background: "linear-gradient(165deg, #0c2a31 0%, #07191f 55%, #050f14 100%)" }}
+          style={{ background: "linear-gradient(165deg, oklch(0.36 0.08 170) 0%, oklch(0.43 0.1 168) 52%, oklch(0.5 0.11 176) 100%)" }}
         />
         <div
           className="pointer-events-none absolute inset-0"
-          style={{ background: "radial-gradient(58% 48% at 16% 8%, oklch(0.62 0.13 172 / 0.32), transparent 60%)" }}
+          style={{ background: "radial-gradient(58% 48% at 16% 8%, oklch(0.66 0.14 168 / 0.4), transparent 60%)" }}
         />
         <div
           className="pointer-events-none absolute inset-0"
-          style={{ background: "radial-gradient(55% 50% at 92% 92%, oklch(0.5 0.11 212 / 0.26), transparent 62%)" }}
+          style={{ background: "radial-gradient(55% 50% at 92% 92%, oklch(0.72 0.13 178 / 0.3), transparent 62%)" }}
         />
-        <div className="pointer-events-none absolute inset-0 overflow-hidden">
-          <div className="aurora-field opacity-70" />
+        <div className="pointer-events-none absolute inset-0 bg-grid opacity-20" />
+        {/* faint "MIA" watermark + floating food glyphs, matching the landing */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 top-[40%] select-none text-center font-black leading-none tracking-tighter text-white/[0.05]"
+          style={{ fontSize: "22vw" }}
+        >
+          MIA
         </div>
-        <div className="pointer-events-none absolute inset-0 bg-grid opacity-25" />
+        {[
+          { Icon: UtensilsCrossed, top: "9%", left: "74%", size: 34, o: 0.13, d: 0, dur: 7 },
+          { Icon: ChefHat, top: "20%", left: "9%", size: 30, o: 0.11, d: 2.5, dur: 8.5 },
+          { Icon: Coffee, top: "41%", left: "84%", size: 26, o: 0.1, d: 1.2, dur: 8 },
+          { Icon: Pizza, top: "56%", left: "7%", size: 28, o: 0.1, d: 0.8, dur: 8 },
+          { Icon: Wine, top: "69%", left: "82%", size: 28, o: 0.12, d: 3.5, dur: 7.5 },
+          { Icon: Soup, top: "85%", left: "16%", size: 28, o: 0.1, d: 4, dur: 9 },
+          { Icon: Croissant, top: "31%", left: "48%", size: 24, o: 0.08, d: 5, dur: 9 },
+        ].map(({ Icon, top, left, size, o, d, dur }, i) => (
+          <Icon
+            key={i}
+            className="hero-food pointer-events-none"
+            strokeWidth={1.4}
+            style={{
+              top,
+              left,
+              width: size,
+              height: size,
+              opacity: o,
+              animationDelay: `${d}s`,
+              animationDuration: `${dur}s`,
+            }}
+          />
+        ))}
 
         <div className="relative flex h-full flex-col justify-between p-12 text-white">
           <Reveal direction="down" className="flex flex-col gap-2">
@@ -179,32 +220,32 @@ export function AuthShell({ title, subtitle, footer, children }: AuthShellProps)
             {/* Live mini "today's plan" preview — reinforces the product */}
             <Reveal direction="up" delay={0.24} className="max-w-md">
               <MotionFloat>
-                <div className="accent-glow relative overflow-hidden rounded-2xl border border-white/10 bg-[#0e2329]/90 shadow-2xl shadow-black/50 ring-1 ring-white/5 backdrop-blur-xl">
-                  <div className="flex items-center gap-1.5 border-b border-white/10 bg-white/[0.03] px-4 py-2.5">
-                    <span className="size-2 rounded-full bg-rose-400/70" />
-                    <span className="size-2 rounded-full bg-amber-400/70" />
-                    <span className="size-2 rounded-full bg-emerald-400/70" />
-                    <span className="ml-2 text-[10px] font-medium text-white/60">
+                <div className="accent-glow relative overflow-hidden rounded-2xl border border-black/5 bg-white shadow-2xl shadow-black/25 ring-1 ring-black/5">
+                  <div className="flex items-center gap-1.5 border-b border-black/5 bg-black/[0.02] px-4 py-2.5">
+                    <span className="size-2 rounded-full bg-rose-400/80" />
+                    <span className="size-2 rounded-full bg-amber-400/80" />
+                    <span className="size-2 rounded-full bg-emerald-400/80" />
+                    <span className="ml-2 text-[10px] font-medium text-slate-500">
                       MIA Studio · Today&apos;s plan
                     </span>
                   </div>
                   <div className="space-y-3 p-4">
                     <div className="flex items-start gap-2.5">
-                      <Radar className="mt-0.5 size-4 shrink-0 text-amber-300" />
-                      <p className="text-xs text-white/80">
+                      <Radar className="mt-0.5 size-4 shrink-0 text-amber-500" />
+                      <p className="text-xs text-slate-600">
                         Lunch is running{" "}
-                        <span className="font-semibold text-white">28% below</span>{" "}
+                        <span className="font-semibold text-slate-900">28% below</span>{" "}
                         normal — MIA drafted outreach for 142 guests.
                       </p>
                     </div>
-                    <div className="flex items-center justify-between gap-3 rounded-lg border border-brand-bright/30 bg-brand-bright/10 px-3 py-2">
-                      <span className="inline-flex items-center gap-2 text-xs font-medium text-white">
-                        <ShieldCheck className="size-3.5 text-brand-bright" />
+                    <div className="flex items-center justify-between gap-3 rounded-lg border border-emerald-600/20 bg-emerald-50 px-3 py-2">
+                      <span className="inline-flex items-center gap-2 text-xs font-medium text-emerald-800">
+                        <ShieldCheck className="size-3.5 text-emerald-600" />
                         Awaiting your approval
                       </span>
                       <span className="relative flex size-2.5">
-                        <span className="absolute inline-flex size-full animate-ping rounded-full bg-brand-bright opacity-60" />
-                        <span className="relative inline-flex size-2.5 rounded-full bg-brand-bright" />
+                        <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500 opacity-60" />
+                        <span className="relative inline-flex size-2.5 rounded-full bg-emerald-500" />
                       </span>
                     </div>
                   </div>
@@ -232,11 +273,11 @@ export function AuthShell({ title, subtitle, footer, children }: AuthShellProps)
 function Pillar({ icon, title }: { icon: ReactNode; title: string }) {
   return (
     <StaggerItem>
-      <div className="flex h-full flex-col items-start gap-2 rounded-xl border border-white/10 bg-[#0e2329]/70 p-3 transition hover:border-brand-bright/35 hover:bg-[#0e2329]/90">
-        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-bright/15 text-brand-bright ring-1 ring-brand-bright/25">
+      <div className="flex h-full flex-col items-start gap-2 rounded-xl border border-black/5 bg-white/92 p-3 shadow-sm ring-1 ring-black/5 transition hover:-translate-y-0.5 hover:bg-white">
+        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-emerald-100 text-emerald-700 ring-1 ring-emerald-600/15">
           {icon}
         </span>
-        <p className="text-xs font-semibold leading-snug text-white">{title}</p>
+        <p className="text-xs font-semibold leading-snug text-slate-900">{title}</p>
       </div>
     </StaggerItem>
   );
