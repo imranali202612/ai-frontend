@@ -48,11 +48,19 @@ interface PerformanceResponse {
  * Hidden gracefully when the branch has no historical campaigns at all,
  * since an empty card is noisier than no card.
  */
-export function PerformanceHero({ branchId }: { branchId: string | number }) {
-  const [data, setData] = useState<PerformanceResponse | null>(null);
-  const [loading, setLoading] = useState(true);
+export function PerformanceHero({
+  branchId,
+  initialData,
+}: {
+  branchId: string | number;
+  /** When provided (preview harness / SSR), render immediately and skip the fetch. */
+  initialData?: PerformanceResponse;
+}) {
+  const [data, setData] = useState<PerformanceResponse | null>(initialData ?? null);
+  const [loading, setLoading] = useState(!initialData);
 
   useEffect(() => {
+    if (initialData) return;
     let cancelled = false;
     fetch(`/api/proxy/branches/${encodeURIComponent(String(branchId))}/campaign-performance?days=30`)
       .then((r) => (r.ok ? r.json() : null))
@@ -66,7 +74,7 @@ export function PerformanceHero({ branchId }: { branchId: string | number }) {
     return () => {
       cancelled = true;
     };
-  }, [branchId]);
+  }, [branchId, initialData]);
 
   if (loading) {
     return (
@@ -123,23 +131,38 @@ export function PerformanceHero({ branchId }: { branchId: string | number }) {
   const responseRate =
     totalSent > 0 ? (orders / totalSent) : null;
 
+  const hasLive = dispatched > 0;
+
   return (
     <Card className="surface anim-fade-up relative overflow-hidden border-primary/20 bg-gradient-to-br from-primary/10 via-background to-emerald-500/5">
+      {/* Thin brand accent rail along the top edge for a premium framed feel. */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-primary via-brand to-emerald-400" />
       <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden opacity-50">
         <div className="aurora-field" />
       </div>
       <CardContent className="p-5">
-        <div className="mb-4 flex items-center gap-2">
-          <span className="grid size-8 place-items-center rounded-lg bg-primary/10 text-primary">
-            <TrendingUp className="size-4" />
+        <div className="mb-4 flex items-center gap-2.5">
+          <span className="grid size-9 place-items-center rounded-xl bg-gradient-to-br from-primary to-brand text-primary-foreground shadow-md shadow-primary/25">
+            <TrendingUp className="size-4.5" />
           </span>
-          <h2 className="text-sm font-semibold">MIA performance · last 30 days</h2>
-          <span className="ml-auto rounded-full border border-border/50 bg-background/60 px-2.5 py-0.5 text-xs text-muted-foreground">
+          <div className="min-w-0">
+            <h2 className="text-sm font-semibold leading-tight">MIA performance</h2>
+            <p className="text-[11px] text-muted-foreground">Attributed results · last 30 days</p>
+          </div>
+          <span
+            className={`ml-auto inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${
+              hasLive
+                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                : "border-border/50 bg-background/60 text-muted-foreground"
+            }`}
+          >
+            <span className={`size-1.5 rounded-full ${hasLive ? "bg-emerald-500 pulse-ring" : "bg-muted-foreground/40"}`} />
             {dispatched} live · {simulated} simulated
           </span>
         </div>
         <div className="grid gap-3 sm:grid-cols-4">
           <Kpi
+            accent
             icon={<DollarSign className="size-4 text-emerald-500" />}
             label="Revenue attributed"
             value={<CountUp value={revenue} format="currency" decimals={2} />}
@@ -174,19 +197,34 @@ function Kpi({
   label,
   value,
   sub,
+  accent = false,
 }: {
   icon: React.ReactNode;
   label: string;
   value: React.ReactNode;
   sub?: string;
+  /** Highlight the headline KPI (revenue) with a brand-tinted surface. */
+  accent?: boolean;
 }) {
   return (
-    <SpotlightCard className="card-lift rounded-xl border border-border/70 bg-background/80 p-3.5 backdrop-blur-sm">
+    <SpotlightCard
+      className={`card-lift rounded-xl border p-3.5 backdrop-blur-sm ${
+        accent
+          ? "border-emerald-500/30 bg-gradient-to-br from-emerald-500/[0.10] to-background"
+          : "border-border/70 bg-background/80"
+      }`}
+    >
       <div className="flex items-center justify-between gap-2">
         <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">{label}</p>
         {icon}
       </div>
-      <p className="mt-1.5 text-xl font-bold tabular-nums tracking-tight sm:text-2xl">{value}</p>
+      <p
+        className={`mt-1.5 text-2xl font-bold tabular-nums tracking-tight sm:text-[1.7rem] ${
+          accent ? "gradient-text-brand" : ""
+        }`}
+      >
+        {value}
+      </p>
       {sub && <p className="mt-0.5 line-clamp-1 text-[11px] text-muted-foreground">{sub}</p>}
     </SpotlightCard>
   );

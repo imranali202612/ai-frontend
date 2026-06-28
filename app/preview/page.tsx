@@ -5,6 +5,7 @@ import { ArrowRight, Building2, Radar } from "lucide-react";
 import { AppShell } from "@/components/app/app-shell";
 import { PageHeader } from "@/components/app/page-header";
 import { AdminDashboard } from "@/components/admin/admin-dashboard";
+import { PerformanceHero } from "@/components/campaigns/performance-hero";
 import { StudioOverview } from "@/components/campaigns/studio-overview";
 import { StatusPill } from "@/components/campaigns/status-pill";
 import { Button } from "@/components/ui/button";
@@ -144,6 +145,38 @@ export default async function PreviewPage({
           performance: { sent: 238, clicked: 87, ordered: 41, revenue: 1247 },
         }}
       />
+
+      <div className="mt-6">
+        <PerformanceHero
+          branchId="42"
+          initialData={{
+            branch_id: "42",
+            lookback_days: 30,
+            summary: {
+              total_campaigns: 12,
+              dispatched: 5,
+              simulated: 7,
+              attributed_orders: 38,
+              attributed_revenue: 2480.5,
+              last_campaign_at: "2026-06-27T18:00:00Z",
+            },
+            campaigns: Array.from({ length: 5 }, (_, i) => ({
+              decision_id: `live-${i}`,
+              logged_at: "2026-06-26T12:00:00Z",
+              audience_size: 120,
+              channel_sms: 40,
+              channel_email: 23,
+              dispatch_mode: "live_send",
+              attribution: {
+                orders_count: 8,
+                gross_revenue: 496,
+                response_rate: 0.12,
+                window_state: "closed",
+              },
+            })),
+          }}
+        />
+      </div>
 
       <div id="ready" className="mt-6">
         <InvestorCard accent>
