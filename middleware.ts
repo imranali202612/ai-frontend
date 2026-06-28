@@ -40,6 +40,9 @@ function isBackendPublic(pathname: string): boolean {
 
 function isPublic(pathname: string): boolean {
   if (PUBLIC_PATHS.has(pathname)) return true;
+  // Social-preview image routes (crawlers fetch these with no session).
+  if (pathname.startsWith("/opengraph-image")) return true;
+  if (pathname.startsWith("/twitter-image")) return true;
   // Dev-only design preview harness (the page itself 404s in production).
   if (pathname.startsWith("/preview")) return true;
   if (pathname.startsWith("/api/auth/")) return true;
