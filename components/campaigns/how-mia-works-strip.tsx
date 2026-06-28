@@ -401,12 +401,20 @@ function ScanSummary({
           </span>
         ) : (
           <span>
-            The trigger detector runs {status.scan.schedule}; no recent summary line in CloudWatch yet.
+            MIA checks your branch {status.scan.schedule}. The latest result will appear here right after the next check.
           </span>
         )}
       </div>
-      <Button size="sm" variant="ghost" onClick={onRefresh} disabled={loading} className="h-7 px-2 text-[11px]">
-        <RefreshCw className={cn("mr-1 size-3", loading && "animate-spin")} /> Refresh
+      <Button
+        size="sm"
+        variant="ghost"
+        onClick={onRefresh}
+        disabled={loading}
+        className="h-7 px-2 text-[11px]"
+        title="Re-check live signals (weather, order pace, triggers) now"
+        aria-label="Re-check live signals now"
+      >
+        <RefreshCw className={cn("mr-1 size-3", loading && "animate-spin")} /> Re-check signals
       </Button>
     </div>
   );

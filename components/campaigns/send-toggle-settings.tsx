@@ -164,7 +164,7 @@ export function SendToggleSettings({ branchId }: { branchId: string | number }) 
                 </>
               ) : (
                 <>
-                  <strong className="text-fuchsia-700 dark:text-fuchsia-400">OFF</strong> — MIA runs the full pipeline against real data and writes a flat HTML report to S3 for every campaign. No SMS or email is dispatched. You can review the exact content per customer before going live.
+                  <strong className="text-fuchsia-700 dark:text-fuchsia-400">OFF</strong> — MIA runs the full pipeline against real data and builds a complete preview of every campaign, including the exact message each customer would receive. No SMS or email is dispatched, so you can review everything before going live.
                 </>
               )}
             </p>
@@ -186,7 +186,7 @@ export function SendToggleSettings({ branchId }: { branchId: string | number }) 
             <p className="text-xs text-muted-foreground">
               {pendingTarget
                 ? "Real dispatch becomes possible once flipped. Each individual send still requires per-decision password confirmation."
-                : "All future pipeline runs will produce HTML reports only. No live dispatches will occur until this is flipped back."}
+                : "All future campaigns will be preview-only. No live dispatches will occur until this is flipped back."}
             </p>
             <div className="space-y-1.5">
               <Label htmlFor="toggle-reason" className="text-[11px] uppercase tracking-wider">

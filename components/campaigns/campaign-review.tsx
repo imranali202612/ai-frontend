@@ -423,11 +423,12 @@ function ApprovalControls({
           ) : (
             <Send className="mr-1.5 size-4" />
           )}
-          Approve &amp; send{audienceSize > 0 ? ` to ${audienceSize.toLocaleString()}` : ""}
+          Approve{audienceSize > 0 ? ` ${audienceSize.toLocaleString()} customers` : ""}
         </Button>
       </div>
-      <p className="text-[11px] text-muted-foreground">
-        Approving sends SMS + email to these customers now.
+      <p className="max-w-xs text-right text-[11px] text-muted-foreground">
+        If live sending is on for this branch, approving sends SMS + email now.
+        If the branch is in simulation, it&apos;s saved as a preview — nothing goes out.
       </p>
     </div>
   );

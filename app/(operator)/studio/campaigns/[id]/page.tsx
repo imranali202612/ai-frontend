@@ -5,7 +5,6 @@ import { notFound } from "next/navigation";
 import { CampaignOutcomeCard } from "@/components/campaigns/campaign-outcome-card";
 import { CampaignReview } from "@/components/campaigns/campaign-review";
 import { DispatchButton } from "@/components/campaigns/dispatch-button";
-import { HtmlReportButton } from "@/components/campaigns/html-report-button";
 import { PageHeader } from "@/components/app/page-header";
 import { Button } from "@/components/ui/button";
 import { listBranches } from "@/lib/api/branches";
@@ -76,7 +75,6 @@ export default async function ReviewCampaignPage({ params }: Props) {
                 Download Excel
               </a>
             </Button>
-            <HtmlReportButton decisionId={campaign.id} />
             <DispatchButton
               decisionId={campaign.id}
               branchId={campaign.branchId}
