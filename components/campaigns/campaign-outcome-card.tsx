@@ -45,8 +45,8 @@ interface FunnelStages {
   // Added by the funnel endpoint so the card can show HOW revenue matched
   // (coupon vs referral) and when attribution last ran. Optional so older
   // payloads still parse.
-  revenue_by_method?: { coupon_id_join: number; referral_code_join: number };
-  orders_by_method?: { coupon_id_join: number; referral_code_join: number };
+  revenue_by_method?: { coupon_id_join: number; click_then_order: number; referral_code_join: number };
+  orders_by_method?: { coupon_id_join: number; click_then_order: number; referral_code_join: number };
   attribution_source?: string;
   last_attribution_run_at?: string | null;
 }
@@ -597,23 +597,28 @@ const ATTR_TONE: Record<"emerald" | "amber" | "muted", string> = {
 
 /**
  * Human-readable "how did this campaign's revenue match?" so a demo never
- * shows a silent $0 with no explanation. Mirrors the two backend attribution
- * methods (coupon_id_join / referral_code_join) plus the 30-min scan latency.
+ * shows a silent $0 with no explanation. Mirrors the three backend attribution
+ * methods (coupon_id_join / click_then_order / referral_code_join).
  */
 function attributionMatch(
   orders: number,
   hasLiveSend: boolean,
   windowState: string,
-  byMethod: { coupon_id_join: number; referral_code_join: number } | undefined,
+  byMethod:
+    | { coupon_id_join: number; click_then_order: number; referral_code_join: number }
+    | undefined,
 ): { label: string; tone: "emerald" | "amber" | "muted" } | null {
   if (orders > 0) {
-    const coupon = byMethod?.coupon_id_join ?? 0;
-    const referral = byMethod?.referral_code_join ?? 0;
-    if (coupon > 0 && referral > 0) return { label: "Matched by coupon + referral", tone: "emerald" };
-    if (referral > 0 && coupon === 0) return { label: "Matched by referral link", tone: "emerald" };
-    return { label: "Matched by coupon code", tone: "emerald" };
+    const parts: string[] = [];
+    if ((byMethod?.coupon_id_join ?? 0) > 0) parts.push("coupon");
+    if ((byMethod?.click_then_order ?? 0) > 0) parts.push("click → order");
+    if ((byMethod?.referral_code_join ?? 0) > 0) parts.push("referral");
+    return {
+      label: parts.length ? `Matched by ${parts.join(" + ")}` : "Matched",
+      tone: "emerald",
+    };
   }
-  if (hasLiveSend && windowState === "open") return { label: "Awaiting next scan", tone: "amber" };
+  if (hasLiveSend && windowState === "open") return { label: "Awaiting order", tone: "amber" };
   if (hasLiveSend && windowState === "closed") return { label: "No orders matched", tone: "muted" };
   return null;
 }

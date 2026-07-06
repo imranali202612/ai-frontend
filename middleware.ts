@@ -14,13 +14,14 @@ const PUBLIC_PATHS = new Set<string>([
   "/verify",
 ]);
 
-// Paths owned by the FastAPI backend (running on the same container at
-// http://127.0.0.1:8000 in production). When the customer clicks the
-// unsubscribe link or our click tracker URL in an email/SMS, the host
-// is `mia-test.innowi.com` so the request lands at Next.js. We rewrite
-// it transparently to the backend so consumers never see a port number
-// or a different hostname.
+// Paths owned by the FastAPI backend. When a customer clicks the short
+// campaign link (/r/{code}), the unsubscribe link, or the click tracker in an
+// email/SMS, the host is the branded `dev-mia.innowi.com` so the request lands
+// at Next.js. We rewrite it transparently to the backend so consumers only ever
+// see the branded hostname (never `apidev-…` or a port). `/r/{code}` is the
+// short-code redirect: the backend records the click + 302s to the ordering page.
 const BACKEND_PUBLIC_PREFIXES = [
+  "/r/",
   "/api/unsubscribe",
   "/api/track",
   "/api/webhooks/",

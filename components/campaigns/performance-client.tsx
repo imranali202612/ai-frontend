@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Activity,
@@ -14,6 +14,7 @@ import {
   Loader2,
   Mail,
   MessageSquare,
+  RefreshCw,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
@@ -273,22 +274,49 @@ function MiaAttributedRevenueCard({
 }) {
   const [data, setData] = useState<AttributionSummary | null>(null);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Fast read of the last-known attributed revenue.
+  const load = useCallback(async (): Promise<AttributionSummary | null> => {
+    const r = await fetch(
+      `/api/proxy/branches/${encodeURIComponent(branchId)}/attribution-summary?days=${days}`,
+      { cache: "no-store" },
+    );
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return (await r.json()) as AttributionSummary;
+  }, [branchId, days]);
+
+  // Real-time recompute: runs the attribution join now (matches orders placed
+  // since the last scan) and returns fresh numbers.
+  const refresh = useCallback(async () => {
+    setRefreshing(true);
+    setError(null);
+    try {
+      const r = await fetch(
+        `/api/proxy/branches/${encodeURIComponent(branchId)}/attribution/refresh?days=${days}`,
+        { method: "POST", cache: "no-store" },
+      );
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      setData((await r.json()) as AttributionSummary);
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setRefreshing(false);
+    }
+  }, [branchId, days]);
 
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
     setError(null);
-    fetch(
-      `/api/proxy/branches/${encodeURIComponent(branchId)}/attribution-summary?days=${days}`,
-      { cache: "no-store" },
-    )
-      .then((r) =>
-        r.ok ? (r.json() as Promise<AttributionSummary>) : Promise.reject(new Error(`HTTP ${r.status}`)),
-      )
+    load()
       .then((j) => {
-        if (cancelled) return;
+        if (cancelled || !j) return;
         setData(j);
+        // Kick a background recompute so the figure reflects orders placed
+        // since the last scan — "real-time" without a manual click.
+        void refresh();
       })
       .catch((e: unknown) => {
         if (cancelled) return;
@@ -300,7 +328,7 @@ function MiaAttributedRevenueCard({
     return () => {
       cancelled = true;
     };
-  }, [branchId, days]);
+  }, [load, refresh]);
 
   return (
     <InvestorCard accent className="surface">
@@ -318,11 +346,23 @@ function MiaAttributedRevenueCard({
             and inbound UTM tracking.
           </p>
         </div>
-        {data?.last_attribution_run_at && (
-          <Badge variant="outline" className="font-mono text-[11px]">
-            Last run · {new Date(data.last_attribution_run_at).toLocaleString()}
-          </Badge>
-        )}
+        <div className="flex items-center gap-2">
+          {data?.last_attribution_run_at && (
+            <Badge variant="outline" className="font-mono text-[11px]">
+              Updated · {new Date(data.last_attribution_run_at).toLocaleTimeString()}
+            </Badge>
+          )}
+          <button
+            type="button"
+            onClick={() => void refresh()}
+            disabled={refreshing}
+            title="Recompute attributed revenue in real time"
+            className="inline-flex items-center gap-1.5 rounded-md border border-border/60 px-2.5 py-1 text-xs font-medium text-muted-foreground transition hover:bg-muted disabled:opacity-60"
+          >
+            <RefreshCw className={`size-3.5 ${refreshing ? "animate-spin" : ""}`} />
+            {refreshing ? "Refreshing…" : "Refresh"}
+          </button>
+        </div>
       </InvestorCardHeader>
       <InvestorCardContent className="pt-5">
         {loading && (
@@ -382,9 +422,11 @@ function MiaAttributedRevenueCard({
                   <Badge key={method} variant="outline" className="font-mono text-[11px]">
                     {method === "coupon_id_join"
                       ? "By coupon"
-                      : method === "referral_code_join"
-                        ? "By UTM / referral"
-                        : method}
+                      : method === "click_then_order"
+                        ? "Clicked → ordered"
+                        : method === "referral_code_join"
+                          ? "By UTM / referral"
+                          : method}
                     {" · "}
                     {m.orders} orders · {formatCurrency(m.net_revenue)}
                   </Badge>

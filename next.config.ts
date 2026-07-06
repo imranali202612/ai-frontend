@@ -5,7 +5,7 @@ import type { NextConfig } from "next";
  * alongside FastAPI on the loopback interface (typical value:
  * `http://127.0.0.1:8000`). All `/api/*` paths NOT served by a Next.js
  * route handler get rewritten over to FastAPI so the public origin
- * `https://mia-test.innowi.com/` can serve both the UI and the API.
+ * `https://dev-mia.innowi.com/` can serve both the UI and the API.
  *
  * If BACKEND_URL is unset (pure local dev, frontend-only) the rewrites
  * are skipped so /api/proxy/* etc. still resolve to the in-process
@@ -25,7 +25,7 @@ const nextConfig: NextConfig = {
   // final image size by ~80% vs shipping the whole node_modules tree.
   //
   // Required for the single-container deploy that bundles Next.js +
-  // FastAPI on App Runner (mia-test.innowi.com).
+  // FastAPI on App Runner (dev-mia.innowi.com).
   output: "standalone",
 
   // `next build` re-runs a full TypeScript check that OOM-kills (exit 137) the
